@@ -13,7 +13,7 @@ const ARTIFACT_PROPERTIES = {
 export const EXECUTE_PYTHON_TOOL_NAME = 'execute_python';
 
 export const EXECUTE_PYTHON_DESCRIPTION =
-  'Executes Python code in an isolated client-side WebAssembly sandbox with an in-memory virtual filesystem. ' +
+  'Executes Python code in a client-side WebAssembly worker with an in-memory virtual filesystem. The worker is not a security boundary. ' +
   'Supports libraries: docx (python-docx), openpyxl, pandas, matplotlib, reportlab, pydantic, sympy. ' +
   'Any files written to disk (e.g. doc.save("output.docx"), plt.savefig("chart.png"), or open("data.csv", "w")) ' +
   'are automatically extracted as downloadable files for the user. Prints (stdout) and errors (stderr) are captured.';

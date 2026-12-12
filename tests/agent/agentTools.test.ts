@@ -36,6 +36,44 @@ export async function runAgentToolsTests(server: any, assert: (cond: boolean, ms
   }
   assert(!(await executeAgentTool('unknown', '{}')).success, 'Unknown tool fails explicitly');
   assert(!(await executeAgentTool('create_text_artifact', 'invalid JSON')).success, 'Malformed tool arguments rejected');
+  const created = await executeAgentTool('create_text_artifact', JSON.stringify({name:'test.json',content:'{"ok":true}'}));
+  assert(created.success && created.files.length === 1, 'Text tool creates an artifact');
+  if (created.files.length) {
+    const file = created.files[0];
+    try {
+      const body = await (await fetch(file.url)).text();
+      assert(body === '{"ok":true}', 'Artifact has exact requested bytes');
+    } finally { URL.revokeObjectURL(file.url); }
+  }
+  const { sandboxRunner } = await server.ssrLoadModule('./src/sandbox/sandboxRunner.ts');
+  const originalWorker = globalThis.Worker;
+  let terminated = 0;
+  class TestWorker {
+    onmessage: any = null;
+    onerror: any = null;
+    onmessageerror: any = null;
+    postMessage() { /* deliberately hangs */ }
+    terminate() { terminated++; }
+  }
+  try {
+    (globalThis as any).Worker = TestWorker;
+    const pending = sandboxRunner.runPython('while True: pass', undefined, 1000);
+    const duplicate = await sandboxRunner.runPython('print(1)');
+    assert(!duplicate.success, 'Concurrent Python execution is rejected');
+    sandboxRunner.terminate();
+    const cancelled = await pending;
+    assert(!cancelled.success && terminated === 1, 'Explicit termination resolves pending run');
+    const timedOut = await sandboxRunner.runPython('while True: pass', undefined, 5);
+    assert(!timedOut.success && terminated === 2, 'Timeout actually terminates worker');
+    const controller = new AbortController();
+    const aborted = sandboxRunner.runPython('while True: pass', undefined, 1000, controller.signal);
+    controller.abort();
+    assert(!(await aborted).success && terminated === 3, 'Abort terminates Python worker');
+  } finally {
+    sandboxRunner.terminate();
+    if (originalWorker === undefined) delete (globalThis as any).Worker;
+    else (globalThis as any).Worker = originalWorker;
+  }
   // 2. parseToolArguments testing
   const objArgs = { code: 'import docx; doc = docx.Document()' };
   assert(parseToolArguments(objArgs).code === objArgs.code, 'parseToolArguments preserves object format');

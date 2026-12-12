@@ -255,7 +255,7 @@ export function useChat() {
               if (result.success) {
                 toolOutput = `Status: Success (${result.durationMs}ms)\nStandard Output:\n${result.stdout || '(no stdout output)'}`;
                 if (result.files && result.files.length > 0) {
-                  toolOutput += `\n\nGenerated files:\n${result.files.map(f => `- ${f.name} (${Math.round(f.size / 1024)} KB)`).join('\n')}\nFiles are saved and ready for download.`;
+                  toolOutput += `\n\nGenerated files:\n${result.files.map(f => `- ${f.name} (${Math.round(f.size / 1024)} KB)`).join('\n')}\nFiles are ready for download; the user may choose to save them locally.`;
                 }
               } else {
                 toolOutput = `Status: Failed (${result.durationMs}ms)\nError:\n${result.error || result.stderr || 'Execution failed'}\nStandard Output:\n${result.stdout || '(none)'}`;
@@ -316,6 +316,8 @@ export function useChat() {
             });
           });
         }
+
+        if (controller.signal.aborted) break;
 
         // Mark Chat PASSED
         updateVerificationStage('chat', {
