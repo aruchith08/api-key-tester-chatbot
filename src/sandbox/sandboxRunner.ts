@@ -9,138 +9,85 @@ export interface ExecutionResult {
   error?: string;
 }
 
+const failure = (error: string, durationMs = 0): ExecutionResult => ({ success: false, stdout: '', stderr: error, durationMs, files: [], error });
+
 class SandboxRunner {
   private worker: Worker | null = null;
-  private isInitializing: boolean = false;
-  private pendingRuns = new Map<
-    string,
-    {
-      resolve: (result: ExecutionResult) => void;
-      reject: (err: any) => void;
-      onProgress?: (msg: string) => void;
-      timer: any;
-    }
-  >();
+  private pending: { id: string; finish: (result: ExecutionResult) => void } | null = null;
 
   private getWorker(): Worker {
-    if (!this.worker) {
-      this.worker = new Worker(new URL('./pyodideWorker.ts', import.meta.url), {
-        type: 'module'
-      });
-
-      this.worker.onmessage = (e: MessageEvent) => {
-        const data = e.data;
-        if (!data) return;
-
-        if (data.type === 'STATUS') {
-          // Broadcast progress message to the active running task
-          for (const pending of this.pendingRuns.values()) {
-            pending.onProgress?.(data.message);
-          }
-          return;
-        }
-
-        const id = data.id;
-        const pending = this.pendingRuns.get(id);
-        if (!pending) return;
-
-        clearTimeout(pending.timer);
-        this.pendingRuns.delete(id);
-
-        if (data.type === 'SUCCESS') {
-          // Convert binary files into browser Blob URLs
-          const files: GeneratedFile[] = (data.files || []).map((f: any) => {
-            const blob = new Blob([f.data], { type: f.mimeType });
-            const url = URL.createObjectURL(blob);
-            return {
-              name: f.name,
-              url,
-              size: f.size,
-              mimeType: f.mimeType,
-              createdAt: Date.now()
-            };
-          });
-
-          pending.resolve({
-            success: true,
-            stdout: data.stdout || '',
-            stderr: data.stderr || '',
-            durationMs: data.durationMs || 0,
-            files
-          });
-        } else if (data.type === 'ERROR') {
-          pending.resolve({
-            success: false,
-            stdout: data.stdout || '',
-            stderr: data.stderr || '',
-            durationMs: data.durationMs || 0,
-            files: [],
-            error: data.error || 'Execution failed'
-          });
-        }
-      };
-
-      this.worker.onerror = (err: ErrorEvent) => {
-        console.error('Pyodide Worker Error:', err);
-        for (const [id, pending] of this.pendingRuns.entries()) {
-          clearTimeout(pending.timer);
-          pending.resolve({
-            success: false,
-            stdout: '',
-            stderr: err.message || 'Worker thread error',
-            durationMs: 0,
-            files: [],
-            error: 'Web Worker runtime error. Please ensure your browser supports WebAssembly.'
-          });
-        }
-        this.pendingRuns.clear();
-        this.worker?.terminate();
-        this.worker = null;
-      };
-    }
-
-    return this.worker;
+    if (this.worker) return this.worker;
+    const worker = new Worker(new URL('./pyodideWorker.ts', import.meta.url), { type: 'module' });
+    this.worker = worker;
+    return worker;
   }
 
-  public async runPython(
-    code: string,
-    onProgress?: (statusMessage: string) => void,
-    timeoutMs: number = 90000
-  ): Promise<ExecutionResult> {
-    const worker = this.getWorker();
-    const id = 'exec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-
-    return new Promise<ExecutionResult>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pendingRuns.delete(id);
-        resolve({
-          success: false,
-          stdout: '',
-          stderr: `Execution timed out after ${timeoutMs / 1000} seconds.`,
-          durationMs: timeoutMs,
-          files: [],
-          error: `Execution timed out after ${timeoutMs / 1000}s.`
-        });
-      }, timeoutMs);
-
-      this.pendingRuns.set(id, {
-        resolve,
-        reject,
-        onProgress,
-        timer
-      });
-
-      onProgress?.('⚡ Preparing execution sandbox...');
-      worker.postMessage({ type: 'RUN', id, code });
+  async runPython(code: string, onProgress?: (message: string) => void, timeoutMs = 90_000, signal?: AbortSignal): Promise<ExecutionResult> {
+    if (signal?.aborted) return failure('Execution cancelled.');
+    if (this.pending) return failure('Python is already running. Stop it or wait for it to finish.');
+    if (typeof code !== 'string' || !code.trim() || code.length > 100_000) return failure('Python code must contain 1–100,000 characters.');
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return failure('Invalid execution timeout.');
+    const started = Date.now();
+    let worker: Worker;
+    try { worker = this.getWorker(); }
+    catch { return failure('Could not start the Python worker.'); }
+    const id = crypto.randomUUID();
+    return new Promise<ExecutionResult>(resolve => {
+      let done = false;
+      const finish = (result: ExecutionResult) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', abort);
+        this.pending = null;
+        worker.onmessage = null;
+        worker.onerror = null;
+        worker.onmessageerror = null;
+        resolve(result);
+      };
+      const abort = () => this.terminate('Execution cancelled.');
+      const timer = setTimeout(() => this.terminate('Execution timed out.'), Math.min(timeoutMs, 90_000));
+      this.pending = { id, finish };
+      worker.onmessage = (event: MessageEvent) => {
+        if (done || this.worker !== worker) return;
+        const data = event.data;
+        if (data?.type === 'STATUS') {
+          onProgress?.(String(data.message));
+          return;
+        }
+        if (data?.id !== id) return;
+        if (data.type === 'ERROR') {
+          finish({ ...failure(String(data.error || 'Execution failed'), data.durationMs || Date.now() - started), stdout: data.stdout || '', stderr: data.stderr || '' });
+        } else if (data.type === 'SUCCESS') {
+          const files: GeneratedFile[] = [];
+          try {
+            for (const file of data.files || []) {
+              const blob = new Blob([file.data], { type: file.mimeType });
+              files.push({ name: file.name, url: URL.createObjectURL(blob), size: blob.size, mimeType: blob.type, createdAt: Date.now() });
+            }
+            finish({ success: true, stdout: data.stdout || '', stderr: data.stderr || '', durationMs: data.durationMs || Date.now() - started, files });
+          } catch {
+            files.forEach(file => URL.revokeObjectURL(file.url));
+            this.terminate('Could not collect generated files.');
+          }
+        }
+      };
+      worker.onerror = () => this.terminate('Python worker failed.');
+      worker.onmessageerror = () => this.terminate('Invalid Python worker response.');
+      signal?.addEventListener('abort', abort, { once: true });
+      if (signal?.aborted) { abort(); return; }
+      try {
+        onProgress?.('Preparing Python sandbox…');
+        worker.postMessage({ type: 'RUN', id, code });
+      } catch { this.terminate('Could not send code to Python worker.'); }
     });
   }
 
-  public terminate() {
-    if (this.worker) {
-      this.worker.terminate();
-      this.worker = null;
-    }
-    this.pendingRuns.clear();
+  terminate(reason = 'Execution cancelled.') {
+    const pending = this.pending;
+    this.worker?.terminate();
+    this.worker = null;
+    pending?.finish(failure(reason));
   }
 }
 

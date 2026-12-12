@@ -119,6 +119,11 @@ self.onmessage = async (e: MessageEvent<RunMessage>) => {
   const startTime = Date.now();
   let stdout = '';
   let stderr = '';
+  const MAX_LOG = 64 * 1024;
+  const appendLog = (previous: string, next: string) => {
+    if (previous.length >= MAX_LOG) return previous;
+    return (previous + next + '\n').slice(0, MAX_LOG);
+  };
 
   try {
     const pyodide = await getPyodide();
@@ -147,15 +152,13 @@ self.onmessage = async (e: MessageEvent<RunMessage>) => {
     // 2. Setup stdout/stderr capturing
     pyodide.setStdout({
       batched: (msg: string) => {
-        stdout += msg + '\n';
-        self.postMessage({ type: 'STDOUT', text: msg });
+        stdout = appendLog(stdout, msg);
       }
     });
 
     pyodide.setStderr({
       batched: (msg: string) => {
-        stderr += msg + '\n';
-        self.postMessage({ type: 'STDERR', text: msg });
+        stderr = appendLog(stderr, msg);
       }
     });
 
@@ -173,13 +176,19 @@ self.onmessage = async (e: MessageEvent<RunMessage>) => {
     const files: OutFile[] = [];
     const transferBuffers: ArrayBuffer[] = [];
 
+    let totalBytes = 0;
     for (const [name, stat] of afterStats.entries()) {
       const before = beforeStats.get(name);
       // If file is new or modified
       if (!before || stat.mtime > before.mtime || stat.size !== before.size) {
         try {
           const filePath = `${CWD}/${name}`;
+          if (files.length >= 50 || stat.size > 10 * 1024 * 1024 || totalBytes + stat.size > 25 * 1024 * 1024) {
+            stderr = appendLog(stderr, 'Skipped oversized or excess output: ' + name);
+            continue;
+          }
           const data: Uint8Array = pyodide.FS.readFile(filePath, { encoding: 'binary' });
+          totalBytes += data.byteLength;
           files.push({
             name,
             data,

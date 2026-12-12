@@ -197,7 +197,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   chatState: 'idle',
   isGenerating: false,
   abortController: null,
-  isAgentMode: true,
+  isAgentMode: false,
 
   dualMessages: [],
   dualModelA: null,

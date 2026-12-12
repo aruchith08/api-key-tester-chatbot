@@ -4,6 +4,12 @@
  * Provides standardized tool schemas for client-side autonomous sandbox execution.
  */
 
+export const CREATE_TEXT_ARTIFACT_TOOL_NAME = 'create_text_artifact';
+const ARTIFACT_DESCRIPTION = 'Create a downloadable plain-text source or data artifact without executing code. Supported extensions: txt, md, json, csv, tsv, mmd, py, js, ts, sql, css. Maximum 1 MB. Mermaid is source only, not a rendered diagram.';
+const ARTIFACT_PROPERTIES = {
+  name: { type: 'string', description: 'A file name including the extension, without a path.' },
+  content: { type: 'string', description: 'Complete text content.' }
+};
 export const EXECUTE_PYTHON_TOOL_NAME = 'execute_python';
 
 export const EXECUTE_PYTHON_DESCRIPTION =
@@ -32,7 +38,8 @@ export const OPENAI_AGENT_TOOLS = [
         required: ['code']
       }
     }
-  }
+  },
+  { type: 'function', function: { name: CREATE_TEXT_ARTIFACT_TOOL_NAME, description: ARTIFACT_DESCRIPTION, parameters: { type: 'object', properties: ARTIFACT_PROPERTIES, required: ['name', 'content'] } } }
 ];
 
 /**
@@ -52,7 +59,8 @@ export const ANTHROPIC_AGENT_TOOLS = [
       },
       required: ['code']
     }
-  }
+  },
+  { name: CREATE_TEXT_ARTIFACT_TOOL_NAME, description: ARTIFACT_DESCRIPTION, input_schema: { type: 'object', properties: ARTIFACT_PROPERTIES, required: ['name', 'content'] } }
 ];
 
 /**
@@ -74,7 +82,8 @@ export const GEMINI_AGENT_TOOLS = [
           },
           required: ['code']
         }
-      }
+      },
+      { name: CREATE_TEXT_ARTIFACT_TOOL_NAME, description: ARTIFACT_DESCRIPTION, parameters: { type: 'OBJECT', properties: { name: { type: 'STRING', description: ARTIFACT_PROPERTIES.name.description }, content: { type: 'STRING', description: ARTIFACT_PROPERTIES.content.description } }, required: ['name', 'content'] } }
     ]
   }
 ];

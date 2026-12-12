@@ -13,12 +13,12 @@ export async function runAgentToolsTests(server: any, assert: (cond: boolean, ms
 
   // 1. Tool schema integrity
   assert(EXECUTE_PYTHON_TOOL_NAME === 'execute_python', 'Tool name is execute_python');
-  assert(OPENAI_AGENT_TOOLS.length === 1, 'OpenAI tool array contains 1 tool');
+  assert(OPENAI_AGENT_TOOLS.length === 2, 'OpenAI tool array contains Python and text artifacts');
   assert(OPENAI_AGENT_TOOLS[0].type === 'function', 'OpenAI tool is type function');
   assert(OPENAI_AGENT_TOOLS[0].function.name === 'execute_python', 'OpenAI function name is execute_python');
   assert(OPENAI_AGENT_TOOLS[0].function.parameters.required.includes('code'), 'OpenAI parameters require code argument');
 
-  assert(ANTHROPIC_AGENT_TOOLS.length === 1, 'Anthropic tool array contains 1 tool');
+  assert(ANTHROPIC_AGENT_TOOLS.length === 2, 'Anthropic tool schema contains 2 definitions');
   assert(ANTHROPIC_AGENT_TOOLS[0].name === 'execute_python', 'Anthropic tool name is execute_python');
   assert(ANTHROPIC_AGENT_TOOLS[0].input_schema.required.includes('code'), 'Anthropic input_schema requires code argument');
 
@@ -26,6 +26,16 @@ export async function runAgentToolsTests(server: any, assert: (cond: boolean, ms
   assert(GEMINI_AGENT_TOOLS[0].functionDeclarations[0].name === 'execute_python', 'Gemini declaration name is execute_python');
   assert(GEMINI_AGENT_TOOLS[0].functionDeclarations[0].parameters.required.includes('code'), 'Gemini parameters require code argument');
 
+  assert(OPENAI_AGENT_TOOLS[1].function.name === 'create_text_artifact', 'Text artifact is discoverable');
+  const { validateTextArtifact, executeAgentTool } = await server.ssrLoadModule('./src/sandbox/runtimeRegistry.ts');
+  assert(validateTextArtifact({name:'diagram.mmd',content:'graph TD; A-->B'}).mimeType === 'text/plain', 'Mermaid source is inert text');
+  for (const args of [{name:'../secret.txt',content:'x'}, {name:'active.html',content:'x'}, {name:'bad.json',content:'{'}, {name:'large.txt',content:'x'.repeat(1024*1024+1)}]) {
+    let rejected = false;
+    try { validateTextArtifact(args); } catch { rejected = true; }
+    assert(rejected, 'Invalid artifact rejected: ' + args.name);
+  }
+  assert(!(await executeAgentTool('unknown', '{}')).success, 'Unknown tool fails explicitly');
+  assert(!(await executeAgentTool('create_text_artifact', 'invalid JSON')).success, 'Malformed tool arguments rejected');
   // 2. parseToolArguments testing
   const objArgs = { code: 'import docx; doc = docx.Document()' };
   assert(parseToolArguments(objArgs).code === objArgs.code, 'parseToolArguments preserves object format');

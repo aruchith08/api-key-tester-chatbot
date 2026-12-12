@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Plus, Mic, MicOff, ArrowUp, Zap, ChevronDown, Paperclip, Image as ImageIcon, X, Bot } from 'lucide-react';
+import { SavedFiles } from './SavedFiles';
 import { useAppStore } from '../../store/appStore';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import type { MessageAttachment } from '../../types/chat';
@@ -150,6 +151,16 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
 
   return (
     <div className={`w-full max-w-[720px] mx-auto transition-all duration-300 ${compact ? 'px-1 sm:px-2' : 'px-2 sm:px-4'}`}>
+      <div className="flex items-center justify-end gap-2">
+        <button type="button" aria-pressed={isAgentMode} onClick={() => {
+          if (!isAgentMode && !window.confirm('Agent Mode can run model-generated code in a browser worker. Only enable it for trusted tasks; it is not a fully isolated security boundary. Continue?')) return;
+          setAgentMode(!isAgentMode);
+        }} className="inline-flex min-h-11 items-center gap-1.5 px-2 rounded-lg text-xs text-neutral-300 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
+          <Bot className="w-4 h-4" aria-hidden="true" />
+          {isAgentMode ? 'Agent on' : 'Agent off'}
+        </button>
+        <SavedFiles />
+      </div>
       <div 
         className={`relative bg-[#101013] border border-[#222227] hover:border-[#2D2D34] focus-within:border-[#383842] focus-within:ring-1 focus-within:ring-white/5 transition-all duration-200 shadow-2xl shadow-black/70 ${
           isMultiLine || attachments.length > 0 || isListening
@@ -257,6 +268,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
                   type="button"
                   onClick={() => {
                     const next = !isAgentMode;
+                    if (next && !window.confirm('Agent Mode can run model-generated code in a browser worker. Only enable it for trusted tasks; it is not a fully isolated security boundary. Continue?')) return;
                     setAgentMode(next);
                     showNotification(next ? '🤖 Agent Mode enabled' : '💬 Direct Mode enabled');
                     setIsAttachmentOpen(false);

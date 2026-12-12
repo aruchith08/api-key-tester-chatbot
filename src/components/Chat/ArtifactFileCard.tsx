@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, FileText, FileSpreadsheet, Image as ImageIcon, FileArchive, Eye, Globe, Code } from 'lucide-react';
 import type { GeneratedFile } from '../../types/chat';
+import { saveArtifact } from '../../sandbox/workspace';
 import { useAppStore } from '../../store/appStore';
 
 interface ArtifactFileCardProps {
@@ -16,7 +17,20 @@ function formatBytes(bytes: number): string {
 }
 
 export const ArtifactFileCard: React.FC<ArtifactFileCardProps> = ({ file }) => {
-  const { setPreviewFile } = useAppStore();
+  const { setPreviewFile, showNotification } = useAppStore();
+  const [saving, setSaving] = React.useState(false);
+  const [saved, setSaved] = React.useState(false);
+  const handleSave = async (event: React.MouseEvent) => {
+    event.stopPropagation();
+    setSaving(true);
+    try {
+      await saveArtifact(file);
+      setSaved(true);
+      showNotification('Saved to browser files.');
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Could not save file.');
+    } finally { setSaving(false); }
+  };
   const ext = file.name.split('.').pop()?.toLowerCase() || '';
 
   const isImage = ['png', 'jpg', 'jpeg', 'svg', 'webp', 'gif'].includes(ext);
@@ -100,7 +114,7 @@ export const ArtifactFileCard: React.FC<ArtifactFileCardProps> = ({ file }) => {
       onClick={() => setPreviewFile(file)}
       className={`my-2 rounded-xl bg-[#141417] border ${meta.cardBorder} p-3.5 transition-all duration-200 shadow-sm cursor-pointer group hover:bg-[#18181C]`}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left: Icon & File info */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="p-2.5 rounded-xl bg-[#1A1A1E] border border-[#26262B] shrink-0 group-hover:border-[#35353E] transition-colors">
@@ -133,6 +147,10 @@ export const ArtifactFileCard: React.FC<ArtifactFileCardProps> = ({ file }) => {
             <span className="hidden sm:inline">Preview</span>
           </button>
 
+          <button type="button" onClick={handleSave} disabled={saving || saved}
+            className="min-h-11 px-2 text-xs text-neutral-300 hover:text-white rounded-lg focus-visible:outline focus-visible:outline-2 disabled:opacity-50">
+            {saved ? 'Saved' : saving ? 'Saving…' : 'Save'}
+          </button>
           <button
             type="button"
             onClick={handleDownload}

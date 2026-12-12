@@ -3,7 +3,8 @@ import { useAppStore } from '../store/appStore';
 import { ProviderRegistry } from '../providers/registry';
 import { findExecutableFileScript } from '../utils/codeDetector';
 import { sandboxRunner } from '../sandbox/sandboxRunner';
-import { OPENAI_AGENT_TOOLS, parseToolArguments } from '../sandbox/agentTools';
+import { OPENAI_AGENT_TOOLS } from '../sandbox/agentTools';
+import { executeAgentTool, failedExecution } from '../sandbox/runtimeRegistry';
 import type { MessageAttachment, ToolCall } from '../types/chat';
 import { getRuntimeModelId } from '../types/provider';
 import { invalidateNvidiaCache } from '../providers/nvidia/nvidiaBuildCatalog';
@@ -211,27 +212,33 @@ export function useChat() {
 
         // Check if model emitted tool calls
         if (emittedToolCalls && emittedToolCalls.length > 0) {
+          const generatedFiles: import('../types/chat').GeneratedFile[] = [];
           for (const toolCall of emittedToolCalls) {
-            if (toolCall.function.name === 'execute_python') {
-              const parsed = parseToolArguments(toolCall.function.arguments);
-              const scriptToRun = parsed.code || toolCall.function.arguments;
+            if (controller.signal.aborted) break;
+            {
+              const toolName = toolCall.function.name;
+              let scriptToRun = '';
+              try {
+                const args = JSON.parse(toolCall.function.arguments);
+                if (typeof args?.code === 'string') scriptToRun = args.code;
+              } catch { /* dispatcher returns a validation error */ }
 
               useAppStore.getState().setMessageExecution(assistantMsgId, {
                 status: 'running',
-                statusMessage: '⚡ Agent executing Python script in sandbox...',
+                statusMessage: 'Running ' + toolName + '…',
                 code: scriptToRun
               });
 
-              const result = await sandboxRunner.runPython(
-                scriptToRun,
-                (statusMessage) => {
+              const result = enableTools
+                ? await executeAgentTool(toolName, toolCall.function.arguments, controller.signal, (statusMessage) => {
                   useAppStore.getState().setMessageExecution(assistantMsgId, {
                     status: 'running',
                     statusMessage,
                     code: scriptToRun
                   });
-                }
-              );
+                })
+                : failedExecution('Agent tools are disabled.');
+              generatedFiles.push(...result.files);
 
               useAppStore.getState().setMessageExecution(assistantMsgId, {
                 status: result.success ? 'success' : 'error',
@@ -240,7 +247,7 @@ export function useChat() {
                 stdout: result.stdout,
                 stderr: result.stderr,
                 durationMs: result.durationMs,
-                files: result.files,
+                files: [...generatedFiles],
                 error: result.error
               });
 
@@ -268,7 +275,7 @@ export function useChat() {
         }
 
         // Autonomous in-browser sandbox execution fallback for code block file generation
-        const autoScript = findExecutableFileScript(accumulated);
+        const autoScript = isAgentMode && !controller.signal.aborted ? findExecutableFileScript(accumulated) : null;
         if (autoScript) {
           useAppStore.getState().setMessageExecution(assistantMsgId, {
             status: 'running',
@@ -276,7 +283,7 @@ export function useChat() {
             code: autoScript
           });
 
-          sandboxRunner.runPython(
+          await sandboxRunner.runPython(
             autoScript,
             (statusMessage) => {
               useAppStore.getState().setMessageExecution(assistantMsgId, {
@@ -284,7 +291,9 @@ export function useChat() {
                 statusMessage,
                 code: autoScript
               });
-            }
+            },
+            90_000,
+            controller.signal
           ).then((result) => {
             useAppStore.getState().setMessageExecution(assistantMsgId, {
               status: result.success ? 'success' : 'error',
