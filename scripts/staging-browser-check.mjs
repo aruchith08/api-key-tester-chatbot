@@ -132,6 +132,12 @@ try{
     await w.getByRole('heading',{name:'ARH Web Workbench'}).waitFor();
     assert.equal(await w.evaluate(()=>crossOriginIsolated),true);
     await w.getByRole('heading',{name:'React preview'}).waitFor();
+    await w.getByLabel('New file path').fill('src/helper.js');
+    await w.getByRole('button',{name:'Add file',exact:true}).click();
+    await w.getByLabel('File contents').fill('export const answer = 42;');
+    const edited=JSON.parse(await w.locator('#project-source').inputValue());
+    assert.equal(edited.files['src/helper.js'],'export const answer = 42;');
+    assert.equal(await w.locator('iframe').count(),0);
     w.on('dialog',d=>d.accept());
     await w.getByRole('button',{name:'Run project',exact:true}).click();
     await w.getByRole('alert').waitFor();
@@ -172,6 +178,19 @@ try{
     await d.getByRole('button',{name:'Run',exact:true}).click();
     await d.getByAltText('Rendered Mermaid diagram').waitFor();
   });
+  await check('Deployed GeoJSON and OBJ previews draw and clear',async()=>{
+    assert.equal((await d.goto(data)).status(),200);
+    for(const name of ['GeoJSON','3D OBJ']){
+      await d.getByRole('button',{name,exact:true}).click();
+      await d.getByRole('button',{name:'Preview geometry',exact:true}).click();
+      await d.waitForFunction(()=>{
+        const c=document.querySelector('canvas[aria-label="Geometry preview"]');
+        return c&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===0&&v>180);
+      });
+      await d.getByRole('button',{name:'Clear',exact:true}).click();
+      assert.equal(await d.locator('canvas').count(),0);
+    }
+  });
   await check('Deployed English OCR',async()=>{
     const fixture=await ctx.newPage();await fixture.setContent('<body style="margin:0;background:white;color:black;font:bold 48px Arial">ARH TEST 42</body>');
     const png=await fixture.screenshot({type:'png'});await fixture.close();
@@ -186,4 +205,4 @@ try{
   await mkdir('.arh-verification',{recursive:true});
   await writeFile('.arh-verification/staging-browser-report.json',JSON.stringify({engine,results,networkIssues,notCovered:['Sandpack external bundler','WebContainers execution','Live provider keys','Real-device performance','Main app Python tool invocation through a real provider']},null,2));
 }
-if(results.length!==9||results.some(r=>r.status!=='passed'))process.exitCode=1;
+if(results.length!==10||results.some(r=>r.status!=='passed'))process.exitCode=1;
