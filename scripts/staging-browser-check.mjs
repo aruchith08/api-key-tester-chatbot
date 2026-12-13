@@ -157,6 +157,24 @@ try{
     await w.getByText('Local versions removed.',{exact:true}).waitFor();
     await editor.fill(original);
     }
+    {
+      await w.getByText('Review changes and export Git patch',{exact:true}).click();
+      await w.getByRole('button',{name:'Set checkpoint'}).click();
+      const proposal=w.getByLabel('Change proposal');
+      await proposal.fill(JSON.stringify({version:1,kind:'react',changes:[{path:'notes.txt',before:null,after:'reviewed'}]}));
+      await w.getByRole('button',{name:'Review proposal'}).click();
+      const apply=w.getByRole('button',{name:'Apply reviewed changes'});
+      w.once('dialog',dialog=>dialog.dismiss());await apply.click();
+      assert.equal(JSON.parse(await w.locator('#project-source').inputValue()).files['notes.txt'],undefined);
+      w.once('dialog',dialog=>dialog.accept());await apply.click();
+      assert.equal(JSON.parse(await w.locator('#project-source').inputValue()).files['notes.txt'],'reviewed');
+      const patch=w.waitForEvent('download');
+      await w.getByRole('button',{name:'Export Git patch'}).click();
+      assert.equal((await patch).suggestedFilename(),'workspace.patch');
+      await w.reload();
+      await w.getByRole('heading',{name:'React preview'}).waitFor();
+    }
+
     await w.getByLabel('New file path').fill('src/helper.js');
     await w.getByRole('button',{name:'Add file',exact:true}).click();
     await w.getByLabel('File contents').fill('export const answer = 42;');
