@@ -2,18 +2,48 @@
 // Vercel bypass, real provider credentials, deployment, or imported user project.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {readFile,stat} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const wb=join(root,'workbench'),url='http://127.0.0.1:8799/';
 const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>['PATH','HOME','TMPDIR','TMP','TEMP','LANG','LC_ALL','CI','PLAYWRIGHT_BROWSERS_PATH','LD_LIBRARY_PATH','SYSTEMROOT','DISPLAY','XDG_RUNTIME_DIR'].includes(k)));
-const server=spawn(process.execPath,[join(wb,'node_modules/vite/bin/vite.js'),'preview','--host','127.0.0.1','--port','8799','--strictPort','--outDir','dist-candidate'],{cwd:wb,env:{...env,VITE_ARH_WORKBENCH_MODE:'web',VITE_ARH_WEB_CANDIDATE_COEP:'credentialless'},stdio:'inherit'});
+const reactOnly=process.env.ARH_CANDIDATE_REACT_ONLY==='1';
+// For React only, use a distinct ephemeral local static origin with no COEP.
+// Sandpack does not need SharedArrayBuffer. Never serve chat, API credentials,
+// private files, a Node candidate or a production build from this server.
+const dir=join(wb,'dist-candidate');
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.wasm':'application/wasm','.woff2':'font/woff2','.png':'image/png','.json':'application/json'};
+let server,staticServer;
+if(reactOnly){
+  staticServer=createServer(async(req,res)=>{
+    res.setHeader('Cross-Origin-Opener-Policy','same-origin');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('X-Frame-Options','DENY');
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    try{
+      if(req.method!=='GET'||req.headers.host!=='127.0.0.1:8799'){res.writeHead(403).end();return;}
+      const path=new URL(req.url,url).pathname;
+      const file=resolve(dir,path==='/'?'index.html':'.'+path);
+      if(!file.startsWith(dir+sep)||!(await stat(file)).isFile()||!types[extname(file)]){res.writeHead(404).end();return;}
+      res.setHeader('Content-Type',types[extname(file)]);
+      res.end(await readFile(file));
+    }catch{res.writeHead(404).end();}
+  });
+  await new Promise((ok,fail)=>{staticServer.once('error',fail);staticServer.listen(8799,'127.0.0.1',ok);});
+}else{
+  server=spawn(process.execPath,[join(wb,'node_modules/vite/bin/vite.js'),'preview','--host','127.0.0.1','--port','8799','--strictPort','--outDir','dist-candidate'],{cwd:wb,env:{...env,VITE_ARH_WORKBENCH_MODE:'web',VITE_ARH_WEB_CANDIDATE_COEP:'credentialless'},stdio:'inherit'});
+}
 const results=[],hosts=new Set(),issues=[],blocked=[];
 let browser;
 try{
   for(let i=0;;i++){
-    if(server.exitCode!==null)throw Error('Candidate preview server exited');
+    if(server&&server.exitCode!==null)throw Error('Candidate preview server exited');
     try{const r=await fetch(url,{signal:AbortSignal.timeout(1000)});if(r.ok)break;}catch{}
     if(i>=50)throw Error('Candidate preview did not start');
     await new Promise(resolve=>setTimeout(resolve,200));
@@ -37,8 +67,8 @@ try{
       });
       const response=await p.goto(url);
       assert.equal(response.status(),200);
-      assert.equal((await response.allHeaders())['cross-origin-embedder-policy'],'credentialless');
-      assert.equal(await p.evaluate(()=>crossOriginIsolated),true);
+      assert.equal((await response.allHeaders())['cross-origin-embedder-policy'],reactOnly?undefined:'credentialless');
+      assert.equal(await p.evaluate(()=>crossOriginIsolated),!reactOnly);
       await p.getByRole('heading',{name:'ARH Web Workbench'}).waitFor();
       await fn(p);
       results.push({name,status:'passed',durationMs:Math.round(performance.now()-started)});console.log('PASS '+name);
@@ -67,7 +97,7 @@ try{
     await p.getByRole('button',{name:'Stop',exact:true}).click();
     assert.equal(await frame.getByRole('heading',{name:'ARH demo',exact:true}).isVisible().catch(()=>false),false);
   });
-  await check('WebContainer stock Node fixture executes and exits',async p=>{
+  if(!reactOnly)await check('WebContainer stock Node fixture executes and exits',async p=>{
     await p.getByRole('button',{name:'Node.js',exact:true}).click();
     await p.getByRole('button',{name:'Run project',exact:true}).click();
     await p.waitForFunction(()=>document.querySelector('pre')?.textContent?.includes('Process exited:')||document.querySelector('[role=alert]'),{},{timeout:90000});
@@ -81,8 +111,9 @@ try{
   });
 }finally{
   await browser?.close();
-  server.kill();
+  server?.kill();
+  if(staticServer){staticServer.closeAllConnections();await new Promise(resolve=>staticServer.close(resolve));}
   await mkdir(join(root,'.arh-verification'),{recursive:true});
-  await writeFile(join(root,'.arh-verification/web-runtime-candidate.json'),JSON.stringify({results,observedHttpsHosts:[...hosts].sort(),networkFailures:issues,blockedReasons:blocked,coep:'credentialless',limitations:['Local synthetic POC; not deployed','No production licensing approval','No real API credentials or private projects','Not an egress enforcement test; service workers may make unobserved network requests','Chromium only']},null,2));
+  await writeFile(join(root,'.arh-verification/web-runtime-candidate.json'),JSON.stringify({results,observedHttpsHosts:[...hosts].sort(),networkFailures:issues,blockedReasons:blocked,coep:reactOnly?'not-set-react-only':'credentialless',limitations:['Local synthetic POC; not deployed','No production licensing approval','No real API credentials or private projects','Not an egress enforcement test; service workers may make unobserved network requests','Chromium only']},null,2));
 }
-if(results.length!==2||results.some(x=>x.status!=='passed'))process.exitCode=1;
+if(results.length!==(reactOnly?1:2)||results.some(x=>x.status!=='passed'))process.exitCode=1;
