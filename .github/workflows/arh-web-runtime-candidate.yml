@@ -1,10 +1,7 @@
 name: ARH external web runtime candidate (synthetic)
 on:
-  push:
-    branches: [arh/runtime-expansion]
-    paths:
-      - '.github/workflows/arh-web-runtime-candidate.yml'
-      - 'scripts/web-runtime-candidate-check.mjs'
+  # External vendor experiments run only on deliberate dispatch.
+  # A failed candidate must never be mistaken for a deployment failure.
   workflow_dispatch:
 permissions:
   contents: read
