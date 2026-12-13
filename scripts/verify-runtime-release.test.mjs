@@ -40,3 +40,11 @@ test('complete read-only synthetic staging verification with entry and denied ro
   assert.equal(report.status,'passed');assert.equal(report.results.length,23);
   assert.ok(seen.every(r=>r.options.method==='GET'&&r.options.redirect==='error'&&r.options.credentials==='omit'));
 });
+
+test('Vite generated underscore-prefixed assets are accepted without allowing traversal or hidden files',()=>{
+  const m=fixture();m.files.web.push(asset('assets/__vite-browser-external-BJV9k08o.js'));
+  assert.doesNotThrow(()=>validateManifest(m,approved));
+  for(const path of ['assets/../secret','assets/.env','assets/%2e%2e/secret','assets//file.js']){
+    const bad=fixture();bad.files.web.push(asset(path));assert.throws(()=>validateManifest(bad,approved),/Invalid asset metadata/);
+  }
+});

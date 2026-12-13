@@ -18,7 +18,7 @@ export function validateManifest(m,approved){
     if(!Array.isArray(list)||!list.length||list.length>1000)throw Error('Invalid file list: '+kind);
     const names=new Set();
     for(const f of list){
-      if(typeof f.path!=='string'||f.path.length>240||!f.path.split('/').every(p=>/^[a-zA-Z0-9][a-zA-Z0-9_.+-]*$/.test(p))||names.has(f.path)||!Number.isSafeInteger(f.bytes)||f.bytes<1||f.bytes>128*1024*1024||!/^[a-f0-9]{64}$/.test(f.sha256))throw Error('Invalid asset metadata: '+kind);
+      if(typeof f.path!=='string'||f.path.length>240||!f.path.split('/').every(p=>/^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*$/.test(p))||names.has(f.path)||!Number.isSafeInteger(f.bytes)||f.bytes<1||f.bytes>128*1024*1024||!/^[a-f0-9]{64}$/.test(f.sha256))throw Error('Invalid asset metadata: '+kind);
       if(kind==='python'&&!/^(?:index\.html|bridge\.js|python-worker\.js|pyodide\/[a-zA-Z0-9_.+-]+)$/.test(f.path))throw Error('Unexpected Python asset');
       if(kind!=='python'&&!/^(?:index\.html|assets\/[a-zA-Z0-9_.+/-]+|ocr\/[a-zA-Z0-9_.+/-]+)$/.test(f.path))throw Error('Unexpected workbench asset');
       if(kind==='web'&&f.path.startsWith('ocr/'))throw Error('Unexpected web OCR asset');
