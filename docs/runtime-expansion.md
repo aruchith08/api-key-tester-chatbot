@@ -40,3 +40,6 @@ References: https://sandpack.codesandbox.io/docs/guides/hosting-the-bundler ; ht
 - Optional Three.js/Leaflet visualizers are deferred; they are not required for core testing. Do not advertise a full terminal, native structured-output testing, or support for every model.
 
 See docs/final-verification.md for a consolidated release gate.
+
+## Provider response safety budgets
+Bound successful decoded HTTP bodies and cumulative decoded SSE traffic to 32 MiB, unsuccessful bodies to 256 KiB. Reject an excessive Content-Length before consumption; count bytes independently for chunked/compressed data; retain HTTP status for oversized error bodies. Split UTF-8 decoding is incremental; cancel/release readers on failure or early exit. No automatic retry, relay or provider change. Test synthetic streams and direct transport with no live key. Budgets are conservative application limits (may reject very large legitimate multimodal payloads), not hard browser process memory limits. Existing 30s/120s timeout and linked cancellation remain.

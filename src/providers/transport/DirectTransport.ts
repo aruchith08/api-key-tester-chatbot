@@ -1,5 +1,6 @@
 import type { AITransport, TransportRequest, TransportResponse } from './types';
 import { normalizeError } from '../error-normalizer';
+import {boundedResponseChunks,readBoundedResponseText,MAX_PROVIDER_RESPONSE_BYTES,MAX_PROVIDER_ERROR_BYTES,MAX_PROVIDER_STREAM_BYTES} from './boundedResponse';
 
 function requestScope(req:TransportRequest,defaultMs:number){
   const controller=new AbortController();
@@ -54,7 +55,7 @@ export class DirectTransport implements AITransport {
     try{
       const res=await directFetch(req,'GET',scope.controller.signal);
       const headers=headersOf(res);
-      const data=parseBody(await res.text());
+      const data=parseBody(await readBoundedResponseText(res,res.ok?MAX_PROVIDER_RESPONSE_BYTES:MAX_PROVIDER_ERROR_BYTES,scope.controller.signal));
       scope.controller.signal.throwIfAborted();
       if(!res.ok)throw responseError(res,data,headers);
       return {status:res.status,ok:res.ok,headers,data,latencyMs:Date.now()-startTime};
@@ -63,25 +64,20 @@ export class DirectTransport implements AITransport {
   }
   async *stream(req:TransportRequest):AsyncIterable<string>{
     const scope=requestScope(req,120000);
-    let reader:ReadableStreamDefaultReader<Uint8Array>|undefined;
     try{
       const res=await directFetch(req,'POST',scope.controller.signal);
-      if(!res.ok)throw responseError(res,parseBody(await res.text()),headersOf(res));
+      if(!res.ok)throw responseError(res,parseBody(await readBoundedResponseText(res,MAX_PROVIDER_ERROR_BYTES,scope.controller.signal)),headersOf(res));
       if(!res.body)throw Error('Response body is null or streaming is unsupported by provider.');
-      reader=res.body.getReader();
       const decoder=new TextDecoder();
-      while(true){
-        const {done,value}=await reader.read();
-        scope.controller.signal.throwIfAborted();
-        if(done)break;
-        if(value)yield decoder.decode(value,{stream:true});
+      for await(const bytes of boundedResponseChunks(res,MAX_PROVIDER_STREAM_BYTES,scope.controller.signal)){
+        const chunk=decoder.decode(bytes,{stream:true});
+        if(chunk)yield chunk;
       }
       const tail=decoder.decode();
       if(tail)yield tail;
     }catch(err:any){wrapError(err,req,scope.controller.signal);}
     finally{
       scope.controller.abort();
-      if(reader){try{await reader.cancel();}catch{/* Already closed or aborted. */}finally{reader.releaseLock();}}
       scope.close();
     }
   }

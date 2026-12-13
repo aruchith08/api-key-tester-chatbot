@@ -1,3 +1,4 @@
+import {boundedResponseChunks,readBoundedResponseText,MAX_PROVIDER_RESPONSE_BYTES,MAX_PROVIDER_ERROR_BYTES} from '../../src/providers/transport/boundedResponse';
 import { DirectTransport } from '../../src/providers/transport/DirectTransport';
 import { RelayTransport } from '../../src/providers/transport/RelayTransport';
 import { resolveConnectionStrategy } from '../../src/providers/transport/resolver';
@@ -10,6 +11,40 @@ export async function runTransportTests(server: any, assert: (cond: boolean, msg
   const direct = new DirectTransport();
   assert(direct.name.includes('Direct'), 'DirectTransport identifies correctly');
   assert(direct.isAvailable === true, 'DirectTransport is marked available');
+
+
+  // Bounded readers: split UTF-8, actual decoded byte cap, cancellation, and
+  // advertised oversized bodies. Synthetic streams only; never a live provider.
+  const encoder=new TextEncoder();
+  const utf8=encoder.encode('a₹b');
+  const split=new Response(new ReadableStream<Uint8Array>({start(c){c.enqueue(utf8.slice(0,2));c.enqueue(utf8.slice(2));c.close();}}));
+  assert(await readBoundedResponseText(split,utf8.length,new AbortController().signal)==='a₹b','Bounded response preserves split UTF-8 at exact byte limit');
+  let cancelled=false,tooBig=false;
+  const endless=new Response(new ReadableStream<Uint8Array>({pull(c){c.enqueue(new Uint8Array(4));},cancel(){cancelled=true;}}));
+  try{await readBoundedResponseText(endless,7,new AbortController().signal);}catch(e:any){tooBig=/safety limit/.test(e.message);}
+  assert(tooBig&&cancelled&&!endless.body?.locked,'Bounded reader rejects actual oversized body and releases stream');
+  let earlyCancelled=false,earlyRejected=false;
+  const early=new Response(new ReadableStream<Uint8Array>({pull(c){c.enqueue(new Uint8Array(1));},cancel(){earlyCancelled=true;}}),{headers:{'Content-Length':'999'}});
+  try{for await(const _ of boundedResponseChunks(early,8,new AbortController().signal)){} }catch(e:any){earlyRejected=/safety limit/.test(e.message);}
+  assert(earlyRejected&&earlyCancelled&&!early.body?.locked,'Bounded stream rejects oversized advertised body before delivery');
+  let stopCancelled=false;
+  const stop=new Response(new ReadableStream<Uint8Array>({pull(c){c.enqueue(new Uint8Array(1));},cancel(){stopCancelled=true;}}));
+  for await(const _ of boundedResponseChunks(stop,8,new AbortController().signal))break;
+  assert(stopCancelled&&!stop.body?.locked,'Consumer early stop cancels and releases bounded stream');
+  const originalFetch=globalThis.fetch;
+  let requests=0;
+  try{
+    globalThis.fetch=async()=>{requests++;return new Response('{"ok":true}',{headers:{'Content-Type':'application/json'}});};
+    assert((await direct.request({url:'https://fixture.invalid/'})).data.ok===true,'Direct transport reads bounded JSON');
+    globalThis.fetch=async()=>{requests++;return new Response('x',{headers:{'Content-Length':String(MAX_PROVIDER_RESPONSE_BYTES+1)}});};
+    let rejected=false;
+    try{await direct.request({url:'https://fixture.invalid/'});}catch(e:any){rejected=/safety limit/.test(e.message);}
+    assert(rejected&&requests===2,'Direct request rejects over-budget body without retry');
+    globalThis.fetch=async()=>{requests++;return new Response('x',{status:429,headers:{'Content-Length':String(MAX_PROVIDER_ERROR_BYTES+1)}});};
+    let status=0;
+    try{for await(const _ of direct.stream({url:'https://fixture.invalid/'})){} }catch(e:any){status=e.status;}
+    assert(status===429&&requests===3,'Oversized HTTP error retains status without reading payload or retrying');
+  }finally{globalThis.fetch=originalFetch;}
 
   // 2. RelayTransport
   const relay = new RelayTransport();
