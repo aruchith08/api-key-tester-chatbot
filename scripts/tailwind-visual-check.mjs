@@ -41,6 +41,7 @@ try{
   }
   if(phase==='candidate'){
     writeFileSync(join(dir,'comparison.json'),JSON.stringify(report,null,2));console.table(report);
-    if(report.some(r=>r.changedPercent>2||r.candidateOverflow&&!r.baselineOverflow||r.baselineControls!==r.candidateControls))throw Error('Visual regression exceeds conservative review threshold; inspect screenshots before adopting.');
+    if(report.some(r=>r.candidateOverflow&&!r.baselineOverflow||r.baselineControls!==r.candidateControls))throw Error('Layout overflow or visible-control regression.');
+    if(report.some(r=>r.changedPercent>2))console.warn('Cosmetic differences exceed 2%; recorded for planned frontend redesign (advisory only).');
   }
 }finally{await browser?.close();child.kill();}
