@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAppStore } from '../../store/appStore';
 import { ProviderRegistry } from '../../providers/registry';
 import type { Model } from '../../types/provider';
@@ -208,7 +208,7 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
         invalidateNvidiaCache();
       }
       const adapter = ProviderRegistry.resolveAdapter(activeProvider);
-      const freshModels = await adapter.getModels(effectiveKeyForActiveProvider, true);
+      const freshModels = await adapter.getModels(effectiveKeyForActiveProvider);
       
       if (isSlotA) {
         setDualModelsA(freshModels);
@@ -316,7 +316,7 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
                 >
                   <span>{prov.name}</span>
                   {hasStoredKey && (
-                    <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" title="Key stored in vault" />
+                    <span title="Key stored in vault"><ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" aria-label="Key stored in vault" /></span>
                   )}
                 </button>
               );

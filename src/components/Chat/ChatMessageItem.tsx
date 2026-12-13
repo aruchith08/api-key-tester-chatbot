@@ -20,7 +20,6 @@ interface ChatMessageProps {
 export const ChatMessageItem: React.FC<ChatMessageProps> = ({
   message,
   onRegenerate,
-  isLatest = false,
 }) => {
   const { setModelSelectorOpen, setMessageExecution } = useAppStore();
   const [copied, setCopied] = useState(false);
@@ -308,9 +307,9 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
                   </button>
 
                   {/* Latency & Token indicators */}
-                  {message.metrics?.totalResponseTimeMs && (
+                  {message.metrics?.totalDurationMs && (
                     <span className="font-mono text-[11px] text-neutral-600">
-                      {Math.round(message.metrics.totalResponseTimeMs)}ms
+                      {Math.round(message.metrics.totalDurationMs)}ms
                     </span>
                   )}
                   {message.metrics?.totalTokens && (

@@ -3,11 +3,7 @@ import type { AITransport, TransportRequest, TransportResponse } from './types';
 export class RelayTransport implements AITransport {
   readonly name = 'ARH Relay Transport';
   readonly isAvailable = false;
-  private relayEndpoint?: string;
-
-  constructor(relayEndpoint?: string) {
-    this.relayEndpoint = relayEndpoint;
-  }
+  constructor(_relayEndpoint?: string) {}
 
   async request<T = any>(_req: TransportRequest): Promise<TransportResponse<T>> {
     const err: any = new Error(

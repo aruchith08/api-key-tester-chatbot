@@ -21,7 +21,6 @@ import {
   ArrowRight,
   ArrowUp,
   CheckCircle2,
-  Zap,
   Sliders
 } from 'lucide-react';
 
@@ -52,7 +51,6 @@ export const DualChatWorkspace: React.FC = () => {
     setDualModelsB,
     setDualNameA,
     setDualNameB,
-    activeChatTab,
     setActiveChatTab,
     showNotification
   } = useAppStore();

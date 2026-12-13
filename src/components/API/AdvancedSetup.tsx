@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Sliders, Info } from 'lucide-react';
+import { ChevronDown, ChevronRight, Sliders } from 'lucide-react';
 
 interface AdvancedSetupProps {
   baseUrl: string;

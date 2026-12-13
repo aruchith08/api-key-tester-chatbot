@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAppStore } from '../../store/appStore';
-import { Play, Pause, Square, Sparkles, SlidersHorizontal, RefreshCw } from 'lucide-react';
+import { Play, Pause, Square, Sparkles } from 'lucide-react';
 
 interface DualAutoChatBarProps {
   onStart: () => void;

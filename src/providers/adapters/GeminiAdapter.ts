@@ -4,7 +4,7 @@ import type { AITransport } from '../transport';
 import { DirectTransport } from '../transport';
 import { normalizeError } from '../error-normalizer';
 import type { ChatMessage } from '../../types/chat';
-import { sanitizeUrl, sanitizeHeaders } from '../../utils/maskApiKey';
+import { sanitizeUrl } from '../../utils/maskApiKey';
 import { classifyUniversalModel } from '../modelClassifier';
 import { getCachedModels, setCachedModels } from '../modelCache';
 import { SSEParser, type SSEParsedEvent } from '../../utils/sseParser';

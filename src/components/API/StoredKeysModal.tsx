@@ -24,7 +24,6 @@ import {
   CheckCircle2,
   Loader2,
   ShieldCheck,
-  ArrowRight,
   Sparkles
 } from 'lucide-react';
 

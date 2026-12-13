@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   Download,
@@ -15,7 +15,6 @@ import {
   ZoomOut,
   RotateCcw,
   Search,
-  ExternalLink,
   AlertCircle
 } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
@@ -50,7 +49,7 @@ function loadExternalScript(url: string, globalVarName: string): Promise<any> {
     script.src = url;
     script.async = true;
     script.onload = () => resolve((window as any)[globalVarName]);
-    script.onerror = (err) => reject(new Error(`Failed to load script: ${url}`));
+    script.onerror = () => reject(new Error(`Failed to load script: ${url}`));
     document.head.appendChild(script);
   });
 }

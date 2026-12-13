@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Brain, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
+import { Brain, ChevronDown, ChevronRight } from 'lucide-react';
 
 interface ThinkingBlockProps {
   thinking: string;

@@ -319,7 +319,7 @@ export class AnthropicAdapter implements AIProviderAdapter {
     if (params.onResponseInspector) {
       params.onResponseInspector({
         status: res.status,
-        statusText: res.statusText,
+        statusText: res.ok ? 'OK' : 'Error',
         headers: sanitizeHeaders(res.headers),
         body: res.data,
         timestamp: Date.now()

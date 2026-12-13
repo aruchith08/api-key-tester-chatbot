@@ -14,7 +14,6 @@ export function useChat() {
     apiKey,
     selectedProvider,
     selectedModel,
-    messages,
     isGenerating,
     isAgentMode,
     addUserMessage,

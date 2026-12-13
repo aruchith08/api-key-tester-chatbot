@@ -4,7 +4,7 @@ import { ChatMessageItem } from './ChatMessageItem';
 import { ChatInput } from './ChatInput';
 import { ARHLogo } from '../Home/ARHLogo';
 import { ChatModeToggle } from '../Navigation/ChatModeToggle';
-import { Atom, RotateCcw, Trash2, Terminal, Zap, ArrowDown, Info, Database, Sparkles } from 'lucide-react';
+import { RotateCcw, Trash2, Terminal, Zap, ArrowDown, Info, Database, Sparkles } from 'lucide-react';
 import type { MessageAttachment } from '../../types/chat';
 
 interface ChatConversationProps {
@@ -20,16 +20,13 @@ export const ChatConversation: React.FC<ChatConversationProps> = ({
     messages,
     isGenerating,
     selectedModel,
-    selectedProvider,
     setModelSelectorOpen,
     setDeveloperModeOpen,
     setAboutModalOpen,
     setKeyVaultOpen,
     storedKeys,
     clearChat,
-    activeChatTab,
     setActiveChatTab,
-    showNotification
   } = useAppStore();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);

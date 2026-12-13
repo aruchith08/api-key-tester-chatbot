@@ -3,7 +3,7 @@ import type { ProviderDefinition, ConnectionResult, AIModel, StreamEvent, ChatPa
 import type { AITransport } from '../transport';
 import { DirectTransport } from '../transport';
 import { normalizeError } from '../error-normalizer';
-import type { ChatMessage, ToolCall } from '../../types/chat';
+import type { ChatMessage } from '../../types/chat';
 import { sanitizeHeaders } from '../../utils/maskApiKey';
 import {
   classifyNvidiaModel,

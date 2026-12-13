@@ -1,5 +1,5 @@
 import { PROVIDER_CATALOG } from './catalog';
-import type { ProviderDefinition, ProviderResolution } from './types';
+import type { ProviderResolution } from './types';
 
 export class ProviderDetector {
   /**

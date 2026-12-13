@@ -530,7 +530,7 @@ export const AddApiKeyModal: React.FC = () => {
               </div>
 
               <p className="text-[11px] text-neutral-400 leading-relaxed">
-                {currentStrategy.explanation}
+                {currentStrategy.badge.description}
               </p>
 
               {currentStrategy.privacyNotice && (

@@ -21,7 +21,6 @@ export function useDualChat() {
     dualSystemPromptB,
     dualTemperatureA,
     dualTemperatureB,
-    dualMessages,
     isDualGenerating,
     autoChatState,
     autoChatTurnLimit,
@@ -234,8 +233,8 @@ export function useDualChat() {
         temperature,
         signal,
         onMetrics: (metrics) => {
-          if (metrics.ttftMs && !ttftRecorded) {
-            ttftMs = metrics.ttftMs;
+          if (metrics.timeToFirstTokenMs && !ttftRecorded) {
+            ttftMs = metrics.timeToFirstTokenMs;
             ttftRecorded = true;
           }
         }

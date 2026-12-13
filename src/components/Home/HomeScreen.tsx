@@ -3,7 +3,7 @@ import { ARHLogo } from './ARHLogo';
 import { Greeting } from './Greeting';
 import { ChatInput } from '../Chat/ChatInput';
 import { ChatModeToggle } from '../Navigation/ChatModeToggle';
-import { Atom, KeyRound, Terminal, Info, Database } from 'lucide-react';
+import { KeyRound, Terminal, Info, Database } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import type { MessageAttachment } from '../../types/chat';
 
@@ -20,9 +20,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onSendMessage }) => {
     setAboutModalOpen,
     apiKey, 
     selectedProvider,
-    activeChatTab,
-    setActiveChatTab,
-    showNotification
   } = useAppStore();
 
   const isConnected = Boolean(apiKey);

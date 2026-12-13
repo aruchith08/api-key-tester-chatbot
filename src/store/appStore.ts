@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Model, ProviderDefinition, ConnectionResult, ResolvedConnectionStrategy } from '../types/provider';
+import type { Model, ProviderDefinition, ResolvedConnectionStrategy } from '../types/provider';
 import type { NormalizedError } from '../providers/types';
 import type { ChatMessage, MessageAttachment, CodeExecutionState, ToolCall, GeneratedFile, DualChatMessage, DualMessageResponse } from '../types/chat';
 import type { InspectorRequestData, InspectorResponseData, PerformanceMetricsData } from '../types/capabilities';
@@ -659,6 +659,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const newDualMessage: DualChatMessage = {
       id,
       timestamp: Date.now(),
+      role: 'user',
+      content: prompt,
       userPrompt: prompt,
       attachments,
       responseA: {
@@ -685,7 +687,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   updateDualResponseA: (id, update) => {
     set((state) => ({
       dualMessages: state.dualMessages.map((m) =>
-        m.id === id ? { ...m, responseA: { ...m.responseA, ...update } } : m
+        m.id === id && m.responseA ? { ...m, responseA: { ...m.responseA, ...update } } : m
       )
     }));
   },
@@ -693,7 +695,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   updateDualResponseB: (id, update) => {
     set((state) => ({
       dualMessages: state.dualMessages.map((m) =>
-        m.id === id ? { ...m, responseB: { ...m.responseB, ...update } } : m
+        m.id === id && m.responseB ? { ...m, responseB: { ...m.responseB, ...update } } : m
       )
     }));
   },

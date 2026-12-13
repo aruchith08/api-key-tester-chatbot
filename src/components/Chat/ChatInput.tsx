@@ -122,7 +122,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
     const file = files[0];
     
     // Check vision support if image
-    if (type === 'image' && selectedProvider && !selectedProvider.supportsVision) {
+    if (type === 'image' && selectedProvider && !(selectedModel?.supportsVision ?? selectedModel?.capabilities.vision ?? selectedProvider.capabilities.vision)) {
       showNotification('The selected provider/model does not currently support image input.');
       e.target.value = '';
       return;

@@ -1,4 +1,4 @@
-import type { ChatMessage, MessageAttachment } from '../types/chat';
+import type { ChatMessage } from '../types/chat';
 import type { PerformanceMetricsData, InspectorRequestData, InspectorResponseData } from '../types/capabilities';
 
 export type AdapterType =
@@ -25,21 +25,24 @@ export type VerificationStatus =
   | 'FAILED'
   | 'BLOCKED';
 
+// Catalog metadata includes legacy labels; none imply live verification.
 export type BrowserCompatibilityLevel =
+  | 'COMPATIBLE'
+  | 'PARTIAL'
   | 'DOCUMENTED'
   | 'BROWSER_TESTED'
   | 'UNVERIFIED'
   | 'BLOCKED'
   | 'UNKNOWN';
 
-export type CorsStatus = 'SUPPORTED' | 'RESTRICTED' | 'NOT_SUPPORTED' | 'UNKNOWN';
+export type CorsStatus = 'SUPPORTED' | 'RESTRICTED' | 'NOT_SUPPORTED' | 'UNKNOWN' | 'CONDITIONAL' | 'BLOCKED';
 
 export interface ProviderTruthModel {
   implementation: 'IMPLEMENTED' | 'CUSTOM_CONFIGURABLE';
   unitTests: 'PASSED' | 'NOT_TESTED' | 'FAILED';
   realApi: 'NOT_TESTED' | 'REAL_API_VERIFIED' | 'FAILED';
-  browser: 'NOT_TESTED' | 'BROWSER_VERIFIED' | 'BLOCKED' | 'UNVERIFIED';
-  transport: 'DIRECT' | 'RELAY' | 'UNKNOWN';
+  browser: 'NOT_TESTED' | 'BROWSER_VERIFIED' | 'BLOCKED' | 'UNVERIFIED' | 'DOCUMENTED';
+  transport: 'DIRECT' | 'RELAY' | 'UNKNOWN' | 'DIRECT_READY' | 'RELAY_READY' | 'RELAY_REQUIRED';
   corsStatus: CorsStatus;
 }
 

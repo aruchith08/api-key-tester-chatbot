@@ -122,7 +122,7 @@ export const ModelSelector: React.FC = () => {
         invalidateNvidiaCache();
       }
       const adapter = ProviderRegistry.resolveAdapter(selectedProvider);
-      const freshModels = await adapter.getModels(apiKey, true);
+      const freshModels = await adapter.getModels(apiKey);
       setModels(freshModels, selectedModel, 'live');
       showNotification(`Refreshed ${freshModels.length} models from ${selectedProvider.name}.`);
     } catch (err: any) {
@@ -141,6 +141,7 @@ export const ModelSelector: React.FC = () => {
       apiModelId: trimmed,
       name: trimmed,
       displayName: trimmed,
+      provider: selectedProvider?.name || 'Custom',
       isDefault: true,
       supportsChat: true,
       capabilities: { text: true, streaming: true }
