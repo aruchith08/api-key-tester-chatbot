@@ -347,6 +347,32 @@ const SpreadsheetViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
 // --------------------------------------------------------------------------
 // 4. HTML Viewer (Visual Sandboxed Preview & Code View)
 // --------------------------------------------------------------------------
+// Inert template parsing, then serialize only a small passive HTML allowlist.
+// No navigable links, meta refresh, forms, embeds, SVG, or executable attributes.
+function staticHtmlPreview(input: string): string {
+  const template = document.createElement('template');
+  template.innerHTML = input.slice(0, 1_000_000);
+  const tags = new Set('article aside b blockquote br caption code dd div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i li main ol p pre s section small span strong sub sup table tbody td th thead tr u ul'.split(' '));
+  const discard = new Set(['script','style','iframe','object','embed','template','svg','math','meta','link','base','form','input','button']);
+  const escape = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  let count = 0;
+  function render(node: Node, depth = 0): string {
+    if (++count > 15000 || depth > 60) return '';
+    if (node.nodeType === 3) return escape(node.textContent || '');
+    if (node.nodeType !== 1) return '';
+    const element = node as Element;
+    const tag = element.localName.toLowerCase();
+    if (discard.has(tag)) return '';
+    const children = Array.from(element.childNodes).map(child => render(child,depth+1)).join('');
+    if (!tags.has(tag) || element.namespaceURI !== 'http://www.w3.org/1999/xhtml') return children;
+    if (tag === 'br' || tag === 'hr') return '<' + tag + '>';
+    const style = element.getAttribute('style');
+    return '<' + tag + (style ? ' style="' + escape(style.slice(0,2000)) + '"' : '') + '>' + children + '</' + tag + '>';
+  }
+  return '<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><body>' +
+    Array.from(template.content.childNodes).map(node => render(node)).join('') + '</body>';
+}
+
 const HtmlViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
   const [htmlContent, setHtmlContent] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'preview' | 'code'>('preview');
@@ -410,7 +436,7 @@ const HtmlViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
       <div className="flex-1 h-full overflow-auto">
         {activeTab === 'preview' ? (
           <iframe
-            srcDoc={'<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">' + htmlContent}
+            srcDoc={staticHtmlPreview(htmlContent)}
             sandbox=""
             referrerPolicy="no-referrer"
             title={file.name}
