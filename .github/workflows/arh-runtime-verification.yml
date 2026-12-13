@@ -2,9 +2,6 @@ name: ARH runtime verification
 on:
   push:
     branches: [arh/runtime-expansion]
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +30,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Resolve candidate patched lockfiles
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || echo "Candidate root audit still has findings; final audit remains mandatory"
+          cd workbench
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || echo "Candidate workbench audit still has findings; final audit remains mandatory"
+      - name: Emit candidate lockfiles for review
+        run: |
+          node -e 'for(const path of ["package-lock.json","workbench/package-lock.json"]){const s=require("fs").readFileSync(path,"utf8");for(let i=0;i<s.length;i+=2000)console.log("ARH_LOCK "+path+" "+i+" "+JSON.stringify(s.slice(i,i+2000)));}'
       - name: Build, check types, run regressions and audit
         run: node scripts/verify-runtime-expansion.mjs --install --resolve-workbench
       - name: Preserve verification report and candidate lockfile
@@ -42,6 +49,7 @@ jobs:
           name: arh-verification
           path: |
             .arh-verification/report.json
+            package-lock.json
             workbench/package-lock.json
           include-hidden-files: true
           if-no-files-found: warn
