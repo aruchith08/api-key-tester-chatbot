@@ -21,7 +21,7 @@ function step(label,command,argv,cwd=root,extraEnv={}){
   return ok;
 }
 function skip(label,reason){results.push({label,status:'blocked',reason});console.error(label+': '+reason);}
-step('Project contract unit tests',process.execPath,['--test','tests/project.test.mjs'],workbench);
+step('Project contract unit tests',process.execPath,['--test','tests/project.test.mjs','tests/sql-values.test.mjs'],workbench);
 step('Runtime-host HTTP contract tests',process.execPath,['--test','runtime-host/host.test.mjs']);
 if(!args.has('--quick')){
   let appReady=existsSync(join(root,'node_modules','vite','package.json'));

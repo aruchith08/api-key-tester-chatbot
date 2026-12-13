@@ -161,6 +161,13 @@ try{
     assert.deepEqual(await d.getByRole('alert').allTextContents(),[]);
     assert.equal(Number(JSON.parse(await d.locator('pre').textContent()).rows[0].total),42);
   });
+  await check('DuckDB exact wide integer and decimal results',async()=>{
+    await d.locator('textarea').fill("SELECT 900719925474099312345::HUGEINT AS wide, -12.345::DECIMAL(10,3) AS price, NULL::DECIMAL(10,3) AS missing");
+    await d.getByRole('button',{name:'Run',exact:true}).click();
+    await d.waitForFunction(()=>document.querySelector('pre')||document.querySelector('[role=alert]'),{},{timeout:90000});
+    assert.deepEqual(await d.getByRole('alert').allTextContents(),[]);
+    assert.deepEqual(JSON.parse(await d.locator('pre').textContent()).rows[0],{wide:'900719925474099312345',price:'-12.345',missing:null});
+  });
   await check('PDF.js extracts real PDF text',async()=>{
     const fixture=await ctx.newPage();
     let pdf;

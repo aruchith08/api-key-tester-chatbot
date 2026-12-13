@@ -1,4 +1,5 @@
 // Per-run worker. SQL is executed only on a fresh, disposable local database.
+import {serializeArrowRows} from './sql-values.js';
 const cap=65536;
 const encode=value=>JSON.stringify(value,(_k,v)=>typeof v==='bigint'?String(v):v,2);
 self.onmessage=async ({data})=>{
@@ -27,9 +28,9 @@ self.onmessage=async ({data})=>{
       }
       const result=await conn.query(data.sql);
       columns=result.schema.fields.map(f=>f.name);
-      rows=result.slice(0,200).toArray().map(row=>row.toJSON());
+      rows=serializeArrowRows(result);
     }
-    const output=encode({columns,rows,notice:'At most 200 rows shown; fresh database per run.'});
+    const output=encode({columns,rows,notice:'At most 200 rows shown; fresh database per run. Wide integers and decimals use exact strings.'});
     if(output.length>cap)throw Error('Result exceeds 64 KB; use LIMIT or aggregate your query.');
     self.postMessage({ok:true,output});
   }catch(e){self.postMessage({ok:false,error:String(e?.message||e).slice(0,1000)});}
