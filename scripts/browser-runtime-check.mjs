@@ -22,8 +22,9 @@ async function ready(url){
   throw Error('Host did not become ready: '+url);
 }
 async function check(name,fn){
-  try{await fn();results.push({name,status:'passed'});console.log('PASS '+name);}
-  catch(e){results.push({name,status:'failed',error:String(e?.stack||e).slice(0,4000)});console.error('FAIL '+name+': '+e);}
+  const start=performance.now();
+  try{await fn();results.push({name,status:'passed',durationMs:Math.round(performance.now()-start)});console.log('PASS '+name);}
+  catch(e){results.push({name,status:'failed',durationMs:Math.round(performance.now()-start),error:String(e?.stack||e).slice(0,4000)});console.error('FAIL '+name+': '+e);}
 }
 let hits=0,browser;
 const target=createServer((_req,res)=>{hits++;res.writeHead(200,{'Access-Control-Allow-Origin':'*'});res.end('dummy cross-origin response');});
@@ -154,6 +155,20 @@ try{
   await check('Infinite Python loop times out and removes frame',async()=>{
     const r=await run('while True:\n    pass',8000);
     assert.equal(r.success,false);assert.match(r.error,/timed out/);assert.equal(await page.locator('iframe[title="ARH Python execution"]').count(),0);
+  });
+  await check('Python single-run gate and fresh filesystem across repeated execution',async()=>{
+    const result=await page.evaluate(async()=>{
+      const {sandboxRunner}=await import('/src/sandbox/sandboxRunner.ts');
+      const first=sandboxRunner.runPython("from pathlib import Path\nPath('isolated.txt').write_text('fixture')",undefined,60000);
+      const concurrent=await sandboxRunner.runPython("print('unexpected')",undefined,60000);
+      const done=await first;
+      for(const file of done.files)URL.revokeObjectURL(file.url);
+      const next=await sandboxRunner.runPython("from pathlib import Path\nprint(Path('isolated.txt').exists())",undefined,60000);
+      for(const file of next.files)URL.revokeObjectURL(file.url);
+      return {concurrent,success:done.success,nextSuccess:next.success,nextStdout:next.stdout,frames:document.querySelectorAll('iframe[title="ARH Python execution"]').length};
+    });
+    assert.equal(result.concurrent.success,false);assert.match(result.concurrent.error,/already running/);
+    assert.equal(result.success,true);assert.equal(result.nextSuccess,true);assert.equal(result.nextStdout.trim(),'False');assert.equal(result.frames,0);
   });
   await check('Python recovers after cancellation',async()=>{
     const r=await run("print('RECOVERED')");assert.equal(r.success,true,JSON.stringify(r));assert.match(r.stdout,/RECOVERED/);
@@ -478,6 +493,6 @@ finally{
   for(const p of children)p.kill();
   target.close();
   writeFileSync(join(output,'browser-report.json'),JSON.stringify({engine,browserVersion:browser?.version(),results,notCovered:['Real AI API requests','Production hosts','Sandpack live preview','WebContainers execution','Other OCR languages','Python packages beyond NumPy','WebKit/Safari, real mobile devices and low-memory hardware']},null,2));
-  console.table(results.map(({name,status})=>({name,status})));
+  console.table(results.map(({name,status,durationMs})=>({name,status,durationMs})));
   if(results.some(r=>r.status!=='passed'))process.exitCode=1;
 }

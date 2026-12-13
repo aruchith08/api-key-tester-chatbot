@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {downloadText} from './project.js';
+import {onceAsync,releaseOwned} from './data-runtime.js';
 const sqlExample="SELECT 42 AS answer";
 export default function DataTools({kind}){
   const [source,setSource]=useState(kind==='mermaid'?'flowchart TD\n A[Input] --> B[Process]\n B --> C[Result]':sqlExample);
@@ -7,9 +8,11 @@ export default function DataTools({kind}){
   const worker=useRef(null),timer=useRef(null),generation=useRef(0),dispose=useRef(null);
   function stop(){
     generation.current++;clearTimeout(timer.current);worker.current?.terminate();worker.current=null;
-    try{Promise.resolve(dispose.current?.()).catch(()=>{});}catch{}dispose.current=null;setBusy(false);
+    const cleanup=dispose.current;dispose.current=null;
+    if(cleanup)void cleanup().catch(()=>{});
+    setBusy(false);
   }
-  useEffect(()=>()=>{generation.current++;clearTimeout(timer.current);worker.current?.terminate();try{Promise.resolve(dispose.current?.()).catch(()=>{});}catch{}},[]);
+  useEffect(()=>()=>{generation.current++;clearTimeout(timer.current);worker.current?.terminate();worker.current=null;const cleanup=dispose.current;dispose.current=null;if(cleanup)void cleanup().catch(()=>{});},[]);
   useEffect(()=>()=>{if(svg)URL.revokeObjectURL(svg);},[svg]);
   async function run(){
     stop();setBusy(true);setError('');setOutput('');setSvg('');
@@ -40,26 +43,38 @@ export default function DataTools({kind}){
         if(!live())return;
         const bytes=await file.arrayBuffer();if(!live())return;
         const task=pdf.getDocument({data:bytes,isEvalSupported:false,disableFontFace:true,useSystemFonts:false,stopAtErrors:true});
-        dispose.current=()=>task.destroy();
+        const cleanup=onceAsync(()=>task.destroy());
+        dispose.current=cleanup;
         const doc=await task.promise;let text='';
         for(let i=1;i<=Math.min(doc.numPages,30)&&live();i++){
-          const page=await doc.getPage(i);const result=await page.getTextContent();
-          text+= '\n--- Page '+i+' ---\n'+result.items.map(item=>item.str||'').join(' ')+'\n';
-          if(text.length>64000){text=text.slice(0,64000)+'\n[Truncated]';break;}
+          const page=await doc.getPage(i);if(!live())break;
+          const result=await page.getTextContent();if(!live())break;
+          text+='\n--- Page '+i+' ---\n';
+          for(const item of result.items){
+            const part=typeof item.str==='string'?item.str:'';
+            const room=64000-text.length;
+            if(room<=0)break;
+            text+=(part+' ').slice(0,room);
+          }
+          page.cleanup();
+          if(text.length>=64000){text=text.slice(0,64000)+'\n[Truncated]';break;}
+          text+='\n';
         }
         if(live())setOutput('Pages: '+doc.numPages+' (first 30 examined)\n'+text);
-        await task.destroy();dispose.current=null;
+        await releaseOwned(dispose,cleanup);
       }else if(kind==='ocr'){
         if(!file||file.size>5*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Select a PNG/JPEG/WebP image up to 5 MB.');
         const bitmap=await createImageBitmap(file);const pixels=bitmap.width*bitmap.height;bitmap.close();
+        if(!live())return;
         if(pixels>12_000_000)throw Error('Image exceeds 12 megapixels.');
         const {createWorker}=await import('tesseract.js');if(!live())return;
         const root=new URL('/ocr/',location.origin).href;
         const w=await createWorker('eng',1,{workerPath:root+'worker.min.js',corePath:root+'core',langPath:root+'lang',workerBlobURL:false,cacheMethod:'none'});
-        if(!live()){await w.terminate();return;}
-        dispose.current=()=>w.terminate();
+        const cleanup=onceAsync(()=>w.terminate());
+        if(!live()){await cleanup();return;}
+        dispose.current=cleanup;
         const result=await w.recognize(file);if(live())setOutput(result.data.text.slice(0,64000));
-        await w.terminate();dispose.current=null;
+        await releaseOwned(dispose,cleanup);
       }
     }catch(e){if(live()){setError(String(e?.message||e));stop();}}
     finally{if(kind!=='duckdb'&&kind!=='postgres'||!worker.current)finish();}
