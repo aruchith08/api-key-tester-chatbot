@@ -27,31 +27,31 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = ({
   const isActive = isThinking && isStreaming;
 
   return (
-    <div className="w-full mb-3 rounded-xl border border-[#232328] bg-[#121215] overflow-hidden transition-all duration-200">
+    <div className="w-full mb-3 rounded-xl border border-[#2f3533] bg-[#151817] overflow-hidden transition-all duration-200">
       {/* Header bar */}
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between px-3.5 py-2 hover:bg-white/[0.02] text-left transition-colors cursor-pointer select-none"
+        className="w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#1a1f1d] text-left transition-colors cursor-pointer select-none"
       >
         <div className="flex items-center gap-2">
           <div className="relative flex items-center justify-center">
-            <Brain className={`w-3.5 h-3.5 ${isActive ? 'text-emerald-400' : 'text-neutral-400'}`} />
+            <Brain className={`w-3.5 h-3.5 ${isActive ? 'text-[#58e6a9]' : 'text-[#a2aba6]'}`} />
             {isActive && (
-              <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping" />
+              <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-[#58e6a9] rounded-full animate-ping" />
             )}
           </div>
-          <span className="text-xs font-medium text-neutral-300">
+          <span className="text-xs font-medium text-[#f2f4f1]">
             {isActive ? 'Thinking...' : 'Thought Process'}
           </span>
           {!isActive && wordCount > 0 && (
-            <span className="text-[11px] text-neutral-500 font-mono bg-neutral-800/60 px-1.5 py-0.5 rounded-md">
+            <span className="text-[11px] text-[#a2aba6] font-mono bg-[#101211] border border-[#2c3230] px-1.5 py-0.5 rounded-md tabular-nums">
               {wordCount} words
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-neutral-500 hover:text-neutral-300 text-[11px]">
+        <div className="flex items-center gap-1.5 text-[#7b8580] hover:text-[#f2f4f1] text-[11px]">
           <span>{isExpanded ? 'Hide' : 'Show'}</span>
           {isExpanded ? (
             <ChevronDown className="w-3.5 h-3.5" />
@@ -63,10 +63,10 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = ({
 
       {/* Collapsible Content */}
       {isExpanded && (
-        <div className="border-t border-[#1C1C21] px-4 py-3 bg-[#0E0E11]/80 max-h-80 overflow-y-auto font-mono text-xs text-neutral-400 leading-relaxed whitespace-pre-wrap selection:bg-neutral-800">
+        <div className="border-t border-[#2c3230] px-4 py-3 bg-[#101211] max-h-80 overflow-y-auto font-mono text-xs text-[#a2aba6] leading-relaxed whitespace-pre-wrap selection:bg-[#204534]">
           {thinking}
           {isActive && (
-            <span className="inline-block w-1.5 h-3.5 ml-1 bg-emerald-400 animate-pulse align-middle rounded-xs" />
+            <span className="inline-block w-1.5 h-3.5 ml-1 bg-[#58e6a9] animate-pulse align-middle rounded-xs" />
           )}
         </div>
       )}

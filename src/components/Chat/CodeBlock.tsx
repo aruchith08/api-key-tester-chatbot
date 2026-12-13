@@ -51,10 +51,10 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   };
 
   return (
-    <div className="relative group my-3 rounded-xl overflow-hidden border border-[#27272D] bg-[#0E0E10] text-xs font-mono">
+    <div className="relative group my-3 rounded-xl overflow-hidden border border-[#2f3533] bg-[#101211] text-xs font-mono">
       {/* Code Header Bar */}
-      <div className="flex items-center justify-between px-3.5 py-1.5 bg-[#161619] border-b border-[#232328] text-neutral-400">
-        <span className="text-[11px] font-medium text-neutral-400 select-none">
+      <div className="flex items-center justify-between px-3.5 py-1.5 bg-[#151817] border-b border-[#2c3230] text-[#a2aba6]">
+        <span className="text-[11px] font-medium text-[#a2aba6] select-none">
           {cleanLang || 'code'}
         </span>
         <div className="flex items-center gap-2">
@@ -63,10 +63,10 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
               type="button"
               onClick={() => onRunCode(code)}
               disabled={isRunning}
-              className="flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 rounded transition-colors disabled:opacity-40 cursor-pointer"
+              className="flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium text-[#58e6a9] hover:text-[#a9f3d3] bg-[#14352a] hover:bg-[#1a4436] border border-[#45896a] rounded transition-colors disabled:opacity-40 cursor-pointer"
               title="Execute Python script in Pyodide sandbox"
             >
-              <Play className="w-3 h-3 fill-emerald-400" />
+              <Play className="w-3 h-3 fill-[#58e6a9]" />
               <span>{isRunning ? 'Running...' : 'Run in Sandbox'}</span>
             </button>
           )}
@@ -74,17 +74,17 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
           <button
             type="button"
             onClick={handleCopy}
-            className="flex items-center gap-1.5 px-2 py-1 text-[11px] hover:text-white rounded transition-colors"
+            className="flex items-center gap-1.5 px-2 py-1 text-[11px] hover:text-[#f2f4f1] rounded transition-colors cursor-pointer"
             title="Copy code"
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-400">Copied</span>
+                <Check className="w-3.5 h-3.5 text-[#58e6a9]" />
+                <span className="text-[#58e6a9]">Copied</span>
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-neutral-400" />
+                <Copy className="w-3.5 h-3.5 text-[#a2aba6]" />
                 <span>Copy</span>
               </>
             )}
@@ -93,7 +93,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
       </div>
 
       {/* Code Content */}
-      <div className="p-3.5 overflow-x-auto leading-relaxed text-[#EDEDED]">
+      <div className="p-3.5 overflow-x-auto leading-relaxed text-[#f2f4f1]">
         <pre className="!bg-transparent !p-0 !m-0">
           {highlighted === null
             ? <code className={`language-${cleanLang}`}>{code}</code>

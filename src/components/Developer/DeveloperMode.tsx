@@ -27,20 +27,20 @@ export const DeveloperMode: React.FC = () => {
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b0d0c]/80 backdrop-blur-sm animate-fade-in"
       onClick={() => setDeveloperModeOpen(false)}
     >
       <div 
-        className="relative w-full max-w-2xl bg-[#101012] border border-[#26262B] rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
+        className="relative w-full max-w-2xl bg-[#151817] border border-[#343c39] rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#202025]">
+        <div className="flex items-center justify-between pb-3 border-b border-[#2c3230]">
           <div className="flex items-center gap-2.5">
-            <Terminal className="w-4 h-4 text-emerald-400" />
+            <Terminal className="w-4 h-4 text-[#58e6a9]" />
             <div>
-              <h3 className="text-sm font-semibold text-white">Developer Mode</h3>
-              <p className="text-[11px] text-neutral-400">
+              <h3 className="text-sm font-semibold text-[#f2f4f1]">Developer Mode</h3>
+              <p className="text-[11px] text-[#a2aba6]">
                 Inspect live API transactions, latency metrics, and model capabilities
               </p>
             </div>
@@ -48,49 +48,48 @@ export const DeveloperMode: React.FC = () => {
           <button
             type="button"
             onClick={() => setDeveloperModeOpen(false)}
-            className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors"
+            className="p-1.5 text-[#7b8580] hover:text-[#f2f4f1] rounded-lg hover:bg-[#1a1f1d] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Global Connection & Model Source Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 py-2 px-3 my-2 bg-[#141417] border border-[#232328] rounded-xl text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-2 px-3 my-2 bg-[#101211] border border-[#2c3230] rounded-xl text-xs">
           <div className="flex items-center gap-2 text-[11px] truncate">
-            <span className="text-neutral-400">Provider:</span>
-            <span className="text-white font-medium">{selectedProvider?.name || 'None'}</span>
-            <span className="text-neutral-600">•</span>
-            <span className="text-neutral-400">Model:</span>
-            <span className="text-neutral-200 font-mono">{selectedModel?.id || 'None'}</span>
+            <span className="text-[#7b8580]">Provider:</span>
+            <span className="text-[#f2f4f1] font-medium">{selectedProvider?.name || 'None'}</span>
+            <span className="text-[#4d5551]">•</span>
+            <span className="text-[#7b8580]">Model:</span>
+            <span className="text-[#a2aba6] font-mono">{selectedModel?.id || 'None'}</span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {resolvedStrategy && (
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                 resolvedStrategy.badge.color === 'emerald'
-                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                  : resolvedStrategy.badge.color === 'amber'
-                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                  : resolvedStrategy.badge.color === 'purple'
-                  ? 'bg-purple-500/15 text-purple-400 border-purple-500/30'
-                  : 'bg-neutral-800 text-neutral-400 border-neutral-700'
+                  ? 'bg-[#14352a] text-[#58e6a9] border-[#45896a]'
+                  : resolvedStrategy.badge.color === 'amber' || resolvedStrategy.badge.color === 'purple'
+                  ? 'bg-[#282218] text-[#e8bc5d] border-[#8d723f]'
+                  : 'bg-[#151817] text-[#a2aba6] border-[#2c3230]'
               }`}>
                 {resolvedStrategy.badge.text}
               </span>
             )}
 
             <div className="flex items-center gap-1.5">
-              <span className="text-neutral-400 text-[10px] uppercase font-mono tracking-wider">Catalog:</span>
+              <span className="text-[#7b8580] text-[10px] uppercase font-mono tracking-wider">Catalog:</span>
               {modelSource === 'live' ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  ● Live API
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#14352a] text-[#58e6a9] border border-[#45896a]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#58e6a9]" />
+                  <span>Live API</span>
                 </span>
               ) : modelSource === 'fallback' ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#282218] text-[#e8bc5d] border border-[#8d723f]">
                   Fallback
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-800 text-neutral-400">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#151817] text-[#a2aba6] border border-[#2c3230]">
                   Unspecified
                 </span>
               )}
@@ -99,72 +98,72 @@ export const DeveloperMode: React.FC = () => {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-1.5 py-3 border-b border-[#1C1C20] overflow-x-auto text-xs">
+        <div className="flex items-center gap-1.5 py-2.5 border-b border-[#2c3230] overflow-x-auto text-xs">
           <button
             type="button"
             onClick={() => setActiveTab('verification')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               activeTab === 'verification'
-                ? 'bg-white/10 text-white font-medium'
-                : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
+                ? 'bg-[#204534] text-[#f2f4f1] border border-[#45896a] font-medium'
+                : 'text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1a1f1d] border border-transparent'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#58e6a9]" />
             <span>Verification</span>
             {sessionVerification && (
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#58e6a9] animate-pulse" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('request')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               activeTab === 'request'
-                ? 'bg-white/10 text-white font-medium'
-                : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
+                ? 'bg-[#204534] text-[#f2f4f1] border border-[#45896a] font-medium'
+                : 'text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1a1f1d] border border-transparent'
             }`}
           >
-            <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#58e6a9]" />
             <span>Request</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('response')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               activeTab === 'response'
-                ? 'bg-white/10 text-white font-medium'
-                : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
+                ? 'bg-[#204534] text-[#f2f4f1] border border-[#45896a] font-medium'
+                : 'text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1a1f1d] border border-transparent'
             }`}
           >
-            <ArrowDownLeft className="w-3.5 h-3.5 text-sky-400" />
+            <ArrowDownLeft className="w-3.5 h-3.5 text-[#e8bc5d]" />
             <span>Response</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('metrics')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               activeTab === 'metrics'
-                ? 'bg-white/10 text-white font-medium'
-                : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
+                ? 'bg-[#204534] text-[#f2f4f1] border border-[#45896a] font-medium'
+                : 'text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1a1f1d] border border-transparent'
             }`}
           >
-            <Gauge className="w-3.5 h-3.5 text-purple-400" />
+            <Gauge className="w-3.5 h-3.5 text-[#58e6a9]" />
             <span>Performance</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('capabilities')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               activeTab === 'capabilities'
-                ? 'bg-white/10 text-white font-medium'
-                : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
+                ? 'bg-[#204534] text-[#f2f4f1] border border-[#45896a] font-medium'
+                : 'text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1a1f1d] border border-transparent'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <Sparkles className="w-3.5 h-3.5 text-[#e8bc5d]" />
             <span>Capabilities</span>
           </button>
         </div>

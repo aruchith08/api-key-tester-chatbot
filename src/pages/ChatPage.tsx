@@ -11,7 +11,7 @@ export const ChatPage: React.FC = () => {
   const isConversationActive = messages.length > 0;
 
   return (
-    <div className="w-full min-h-screen bg-[#08080A]">
+    <div className="flex-1 flex flex-col w-full bg-[#111312]">
       {!isConversationActive ? (
         <HomeScreen onSendMessage={sendMessage} />
       ) : (

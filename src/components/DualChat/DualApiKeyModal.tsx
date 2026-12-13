@@ -215,29 +215,29 @@ export const DualApiKeyModal: React.FC<DualApiKeyModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
       <div 
-        className="w-full max-w-lg bg-[#0F0F13] border border-[#23232A] rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]"
+        className="w-full max-w-lg bg-[#151817] border border-[#343c39] rounded-[18px] shadow-2xl flex flex-col overflow-hidden max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E1E24] bg-[#121217]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#2c3230] bg-[#101211]">
           <div className="flex items-center gap-2.5">
             <span className={`w-3 h-3 rounded-full ${
               isSlotA 
-                ? 'bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.8)]' 
-                : 'bg-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.8)]'
+                ? 'bg-[#58e6a9] shadow-[0_0_10px_rgba(88,230,169,0.7)]' 
+                : 'bg-[#e8bc5d] shadow-[0_0_10px_rgba(232,188,93,0.7)]'
             }`} />
             <div>
-              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+              <h2 className="text-base font-semibold text-[#f2f4f1] flex items-center gap-2">
                 <span>Connect API Key for {slotName}</span>
                 <span className={`px-2 py-0.2 rounded-full text-[10px] font-mono uppercase font-bold border ${
                   isSlotA 
-                    ? 'bg-blue-950/60 text-blue-300 border-blue-800/40' 
-                    : 'bg-pink-950/60 text-pink-300 border-pink-800/40'
+                    ? 'bg-[#18382b] text-[#58e6a9] border-[#45896a]/60' 
+                    : 'bg-[#32291b] text-[#e8bc5d] border-[#8d723f]/60'
                 }`}>
                   Slot {slot}
                 </span>
               </h2>
-              <p className="text-xs text-neutral-400 mt-0.5">
+              <p className="text-xs text-[#a2aba6] mt-0.5">
                 Simply pick a stored key or paste a key to start talking.
               </p>
             </div>
@@ -267,16 +267,16 @@ export const DualApiKeyModal: React.FC<DualApiKeyModalProps> = ({
           {currentProvider && (
             <div className={`p-3.5 rounded-xl border flex items-center justify-between ${
               isSlotA 
-                ? 'bg-blue-950/20 border-blue-500/30 text-blue-200' 
-                : 'bg-pink-950/20 border-pink-500/30 text-pink-200'
+                ? 'bg-[#11211a] border-[#367d61] text-[#f2f4f1]' 
+                : 'bg-[#282218] border-[#8d723f] text-[#f2f4f1]'
             }`}>
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 className={`w-4 h-4 ${isSlotA ? 'text-blue-400' : 'text-pink-400'}`} />
+                <CheckCircle2 className={`w-4 h-4 ${isSlotA ? 'text-[#58e6a9]' : 'text-[#e8bc5d]'}`} />
                 <div>
-                  <div className="text-xs font-semibold text-white">
+                  <div className="text-xs font-semibold text-[#f2f4f1]">
                     Currently: {currentProvider.name}
                   </div>
-                  <div className="text-[11px] text-neutral-400">
+                  <div className="text-[11px] text-[#a2aba6]">
                     Model: {currentModel?.name || currentModel?.id || 'Default'}
                   </div>
                 </div>
@@ -289,7 +289,7 @@ export const DualApiKeyModal: React.FC<DualApiKeyModalProps> = ({
                     onClose();
                     onOpenModelModal();
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#181820] hover:bg-[#22222C] border border-[#2A2A36] text-neutral-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#151918] hover:bg-[#1e2422] border border-[#363e3b] text-[#f2f4f1] text-xs font-medium transition-colors cursor-pointer"
                 >
                   <Sliders className="w-3 h-3" />
                   <span>Select Model</span>
@@ -323,9 +323,9 @@ export const DualApiKeyModal: React.FC<DualApiKeyModalProps> = ({
                       className={`flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-50 ${
                         isCurrent
                           ? isSlotA 
-                            ? 'bg-blue-950/40 border-blue-500 text-white shadow-sm' 
-                            : 'bg-pink-950/40 border-pink-500 text-white shadow-sm'
-                          : 'bg-[#15151A] hover:bg-[#1C1C22] border-[#25252E] hover:border-neutral-500 text-neutral-200'
+                            ? 'bg-[#18382b] border-[#57e5a8] text-[#f2f4f1] shadow-sm' 
+                            : 'bg-[#282218] border-[#8d723f] text-[#f2f4f1] shadow-sm'
+                          : 'bg-[#101613] hover:bg-[#1a221e] border-[#35443c] hover:border-[#45896a] text-[#f2f4f1]'
                       }`}
                     >
                       <div className="min-w-0 pr-2">
@@ -352,7 +352,7 @@ export const DualApiKeyModal: React.FC<DualApiKeyModalProps> = ({
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-[#222228]" />
               </div>
-              <span className="relative px-3 bg-[#0F0F13] text-[10px] uppercase font-mono tracking-widest text-neutral-500">
+              <span className="relative px-3 bg-[#151817] text-[10px] uppercase font-mono tracking-widest text-[#a2aba6]">
                 Or Add New Key
               </span>
             </div>
@@ -412,10 +412,10 @@ export const DualApiKeyModal: React.FC<DualApiKeyModalProps> = ({
             <button
               type="submit"
               disabled={isLoading || !inputKey.trim()}
-              className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-40 ${
+              className={`w-full py-2.5 px-4 rounded-[13px] text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-40 ${
                 isSlotA
-                  ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-900/30'
-                  : 'bg-pink-600 hover:bg-pink-500 text-white shadow-lg shadow-pink-900/30'
+                  ? 'bg-[#143629] hover:bg-[#1a4635] border border-[#57e5a8] text-[#f2f4f1]'
+                  : 'bg-[#282218] hover:bg-[#352d20] border border-[#8d723f] text-[#f2f4f1]'
               }`}
             >
               {isLoading ? (

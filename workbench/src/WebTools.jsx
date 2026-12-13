@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {parseProject,sampleReact,sampleNode,downloadText} from './project.js';
+import {editProject,parseProject,sampleReact,sampleNode,downloadText} from './project.js';
 import {validateBundlerURL,bootExclusive} from './web-runtime.js';
 
 export default function WebTools({kind}) {
@@ -7,6 +7,18 @@ export default function WebTools({kind}) {
   const [project,setProject]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[logs,setLogs]=useState('');
   const [Editor,setEditor]=useState(null);
   const runtime=useRef(null), generation=useRef(0), timer=useRef(null);
+  const [selected,select]=useState(''),[filename,nameFile]=useState('');
+  const files=React.useMemo(()=>{
+    try{const p=parseProject(source);return p.kind===kind?p.files:null;}catch{return null;}
+  },[source,kind]);
+  const active=files && Object.hasOwn(files,selected)?selected:Object.keys(files||{})[0];
+  function edit(path,value,operation){
+    try{
+      const updated=editProject(source,kind,path,value,operation);
+      stop();setSource(updated);setError('');select(path);
+      if(operation==='add')nameFile('');
+    }catch(err){setError(err.message);}
+  }
   function stop(){
     generation.current++;
     clearTimeout(timer.current);
@@ -24,11 +36,13 @@ export default function WebTools({kind}) {
       if(p.kind!==kind)throw Error('Select the matching runtime.');
       if(!window.confirm('Run this project in a separate browser environment? Generated code may make network requests. Do not include secrets or private data.'))return;
       setBusy(true);
+      timer.current=setTimeout(()=>{stop();setError('Runtime startup or execution timed out.');},60000);
       if(kind==='react'){
         validateBundlerURL(import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,location.origin);
         if(Object.keys(p.files).some(f=>f==='package.json'))throw Error('Custom package manifests are disabled in this preview.');
         const mod=await import('@codesandbox/sandpack-react');
         if(token!==generation.current)return;
+        clearTimeout(timer.current);
         setEditor(()=>mod.Sandpack);
         setProject(p);
       }else{
@@ -36,7 +50,6 @@ export default function WebTools({kind}) {
         if(!crossOriginIsolated)throw Error('WebContainers needs cross-origin isolation (COOP/COEP).');
         const {WebContainer}=await import('@webcontainer/api');
         if(token!==generation.current)return;
-        timer.current=setTimeout(()=>{stop();setError('Node startup or execution timed out.');},60000);
         const wc=await bootExclusive(()=>WebContainer.boot(import.meta.env.VITE_ARH_WEB_CANDIDATE_COEP==='credentialless'?{coep:'credentialless'}:undefined),()=>token===generation.current);
         if(!wc)return;
         if(token!==generation.current){wc.teardown();return;}
@@ -56,7 +69,7 @@ export default function WebTools({kind}) {
         if(token!==generation.current){proc.kill();return;}
         let output='';
         const read=proc.output.pipeTo(new WritableStream({write(chunk){if(token!==generation.current)return;output=(output+chunk).slice(-65536);setLogs(output);}}));
-        const exit=await proc.exit;await read;
+        const [exit]=await Promise.all([proc.exit,read]);
         if(token!==generation.current)return;
         setLogs(s=>s+'\nProcess exited: '+exit);stop();
       }
@@ -67,11 +80,20 @@ export default function WebTools({kind}) {
   if(project?.kind==='react'&&!Object.hasOwn(previewFiles,'/App.js'))previewFiles['/App.js']="export {default} from './App.jsx';";
   return <section><h2>{kind==='react'?'React preview':'Node.js execution'}</h2>
     <p>Import an ARH project from chat, review its files, then explicitly run it. Node mode runs index.js only; npm install, terminal and live servers are not enabled in this draft.</p>
-    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}try{stop();setSource(JSON.stringify(parseProject(await f.text()),null,2));setError('');}catch(err){setError(err.message);}}}/></label>
+    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}stop();const token=generation.current;try{const raw=await f.text();if(token!==generation.current)return;const imported=parseProject(raw);if(imported.kind!==kind)throw Error('Select the matching runtime.');setSource(JSON.stringify(imported));select('');setError('');}catch(err){if(token===generation.current)setError(err.message);}}}/></label>
+    {files&&<fieldset><legend>Project files</legend>
+      <label>Active file <select value={active} onChange={e=>select(e.target.value)}>
+        {Object.keys(files).map(path=><option key={path}>{path}</option>)}
+      </select></label>
+      <textarea aria-label="File contents" rows={10} spellCheck={false} value={files[active]} onChange={e=>edit(active,e.target.value)}/>
+      <label>New file path <input value={filename} maxLength={160} onChange={e=>nameFile(e.target.value)}/></label>
+      <button disabled={!filename} onClick={()=>edit(filename,'','add')}>Add file</button>
+      <button onClick={()=>{if(window.confirm('Remove '+active+'?'))edit(active,'','remove');}}>Remove file</button>
+    </fieldset>}
     <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();setSource(e.target.value);}} spellCheck={false}/>
-    <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={stop} disabled={!busy&&!project}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source),null,2));}catch(e){setError(e.message);}}}>Export project</button></div>
+    <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={stop} disabled={!busy&&!project}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
     {error&&<p role="alert">{error}</p>}
-    {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={previewFiles} options={{bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
+    {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={previewFiles} options={{readOnly:true,bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
     {kind==='node'&&<pre aria-live="polite">{logs||'No execution output yet.'}</pre>}
   </section>;
 }

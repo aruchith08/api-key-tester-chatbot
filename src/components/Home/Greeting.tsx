@@ -13,7 +13,7 @@ export const Greeting: React.FC = () => {
   }, []);
 
   return (
-    <h1 className="font-editorial text-3xl sm:text-4xl md:text-[44px] font-normal text-white tracking-normal text-center select-none antialiased leading-tight">
+    <h1 className="font-editorial text-[30px] sm:text-[38px] md:text-[44px] font-normal text-[#f2f4f1] tracking-normal text-center select-none antialiased leading-[1.12]">
       {greetingText}
     </h1>
   );

@@ -392,14 +392,14 @@ export const AddApiKeyModal: React.FC = () => {
       onClick={() => setApiKeyModalOpen(false)}
     >
       <div 
-        className="relative w-full sm:max-w-lg bg-[#111113] border-t sm:border border-[#26262B] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 shadow-2xl shadow-black overflow-hidden max-h-[92vh] flex flex-col"
+        className="relative w-full sm:max-w-lg bg-[#151817] border-t sm:border border-[#343c39] rounded-t-[18px] sm:rounded-[18px] p-5 sm:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.75)] overflow-hidden max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Title and Close Button */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#222226]">
+        <div className="flex items-center justify-between pb-3.5 border-b border-[#2c3230]">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-medium text-white tracking-tight">Add API Key</h2>
+              <h2 className="text-base sm:text-lg font-semibold text-[#f2f4f1] tracking-tight">Add API Key</h2>
               {storedKeys.length > 0 && (
                 <button
                   type="button"
@@ -407,7 +407,7 @@ export const AddApiKeyModal: React.FC = () => {
                     setApiKeyModalOpen(false);
                     setKeyVaultOpen(true);
                   }}
-                  className="flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full text-[10px] font-semibold transition-colors"
+                  className="flex items-center gap-1 px-2 py-0.5 bg-[#14352a] hover:bg-[#1a4436] text-[#58e6a9] border border-[#45896a] rounded-full text-[10px] font-semibold transition-colors cursor-pointer"
                   title="Open Key Vault"
                 >
                   <Database className="w-3 h-3" />
@@ -415,7 +415,7 @@ export const AddApiKeyModal: React.FC = () => {
                 </button>
               )}
             </div>
-            <p className="text-xs text-neutral-400 mt-0.5">
+            <p className="text-xs text-[#a2aba6] mt-0.5">
               Paste an AI API key to get started or connect a stored key.
             </p>
           </div>
@@ -427,16 +427,16 @@ export const AddApiKeyModal: React.FC = () => {
                 setApiKeyModalOpen(false);
                 setKeyVaultOpen(true);
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#17171A] hover:bg-[#202025] text-neutral-300 hover:text-white border border-[#2B2B32] rounded-xl text-xs transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#151918] hover:bg-[#1d2321] text-[#f2f4f1] border border-[#363e3b] hover:border-[#4b5651] rounded-[10px] text-xs font-medium transition-colors cursor-pointer"
               title="Open Stored Keys Vault"
             >
-              <Database className="w-3.5 h-3.5 text-emerald-400" />
+              <Database className="w-3.5 h-3.5 text-[#58e6a9]" />
               <span className="hidden sm:inline">Stored Keys</span>
             </button>
             <button
               type="button"
               onClick={() => setApiKeyModalOpen(false)}
-              className="p-1.5 text-neutral-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+              className="p-1.5 text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1d2321] rounded-lg transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -444,10 +444,10 @@ export const AddApiKeyModal: React.FC = () => {
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="flex flex-col gap-4 overflow-y-auto py-2 pr-0.5" style={{ scrollbarWidth: 'none' }}>
+        <div className="flex flex-col gap-4 overflow-y-auto py-3 pr-0.5" style={{ scrollbarWidth: 'none' }}>
           {/* API Key Input */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-neutral-300">API Key</label>
+            <label className="text-xs font-medium text-[#f2f4f1]">API Key</label>
             <ApiKeyInput
               value={inputKey}
               onChange={handleKeyChange}
@@ -456,15 +456,15 @@ export const AddApiKeyModal: React.FC = () => {
           </div>
 
           {/* Storage persistence toggle */}
-          <div className="flex items-center justify-between p-2.5 bg-[#151518] border border-[#26262B] rounded-xl text-xs">
+          <div className="flex items-center justify-between p-2.5 bg-[#101211] border border-[#2f3533] rounded-[11px] text-xs">
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={saveToStorage}
                 onChange={(e) => setSaveToStorage(e.target.checked)}
-                className="w-3.5 h-3.5 rounded bg-[#1F1F24] border-neutral-700 text-emerald-500 focus:ring-emerald-500/20"
+                className="w-3.5 h-3.5 rounded bg-[#151817] border-[#363e3b] accent-[#45896a]"
               />
-              <span className="text-neutral-300 font-medium text-[11px] sm:text-xs">
+              <span className="text-[#f2f4f1] font-medium text-[11px] sm:text-xs">
                 Save to browser storage for instant reconnect
               </span>
             </label>
@@ -473,7 +473,7 @@ export const AddApiKeyModal: React.FC = () => {
               <select
                 value={storageTarget}
                 onChange={(e) => setStorageTarget(e.target.value as StorageTarget)}
-                className="bg-[#0E0E10] border border-[#2D2D35] rounded-lg px-2 py-0.5 text-[10px] sm:text-[11px] text-neutral-300 focus:outline-hidden"
+                className="bg-[#151817] border border-[#343c39] rounded-lg px-2 py-0.5 text-[10px] sm:text-[11px] text-[#f2f4f1] focus:outline-hidden cursor-pointer"
               >
                 <option value="localStorage">Local Storage</option>
                 <option value="sessionStorage">Session Storage</option>
@@ -493,13 +493,13 @@ export const AddApiKeyModal: React.FC = () => {
 
           {/* Fallback Provider Selector */}
           {isSelectorOpen && (
-            <div className="p-3 bg-[#151518] border border-[#27272C] rounded-xl flex flex-col gap-2">
+            <div className="p-3 bg-[#101211] border border-[#2f3533] rounded-[12px] flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-neutral-300">Choose Provider</span>
+                <span className="text-xs font-medium text-[#f2f4f1]">Choose Provider</span>
                 <button
                   type="button"
                   onClick={() => setIsSelectorOpen(false)}
-                  className="text-xs text-neutral-400 hover:text-white"
+                  className="text-xs text-[#a2aba6] hover:text-[#f2f4f1] cursor-pointer"
                 >
                   Close
                 </button>
@@ -513,29 +513,29 @@ export const AddApiKeyModal: React.FC = () => {
 
           {/* Connection Strategy & Privacy Notice */}
           {effectiveProvider && currentStrategy && !isSelectorOpen && (
-            <div className="flex flex-col gap-2 p-3 bg-[#151518] border border-[#26262B] rounded-xl text-xs animate-fade-in">
+            <div className="flex flex-col gap-2 p-3 bg-[#101211] border border-[#2f3533] rounded-[12px] text-xs animate-fade-in">
               <div className="flex items-center justify-between">
-                <span className="text-neutral-400 font-medium">Connection Strategy:</span>
+                <span className="text-[#a2aba6] font-medium">Connection Strategy:</span>
                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
                   currentStrategy.badge.color === 'emerald'
-                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    ? 'bg-[#14352a] text-[#58e6a9] border-[#45896a]'
                     : currentStrategy.badge.color === 'amber'
-                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    ? 'bg-[#282218] text-[#e8bc5d] border-[#8d723f]'
                     : currentStrategy.badge.color === 'purple'
-                    ? 'bg-purple-500/15 text-purple-400 border-purple-500/30'
-                    : 'bg-neutral-800 text-neutral-400 border-neutral-700'
+                    ? 'bg-[#1f2322] text-[#f2f4f1] border-[#4d5551]'
+                    : 'bg-[#1f2322] text-[#a2aba6] border-[#343c39]'
                 }`}>
                   <span>{currentStrategy.badge.text}</span>
                 </span>
               </div>
 
-              <p className="text-[11px] text-neutral-400 leading-relaxed">
+              <p className="text-[11px] text-[#a2aba6] leading-relaxed">
                 {currentStrategy.badge.description}
               </p>
 
               {currentStrategy.privacyNotice && (
-                <div className="flex items-start gap-1.5 text-[11px] text-amber-400/90 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2 mt-0.5">
-                  <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+                <div className="flex items-start gap-1.5 text-[11px] text-[#e8bc5d] bg-[#282218] border border-[#8d723f]/60 rounded-lg p-2 mt-0.5">
+                  <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#e8bc5d]" />
                   <span>{currentStrategy.privacyNotice}</span>
                 </div>
               )}
@@ -545,23 +545,23 @@ export const AddApiKeyModal: React.FC = () => {
           {/* Status / Error feedback */}
           {statusMessage && (
             <div
-              className={`flex items-start gap-2.5 p-3 rounded-xl text-xs leading-relaxed ${
+              className={`flex items-start gap-2.5 p-3 rounded-[11px] text-xs leading-relaxed border ${
                 statusMessage.type === 'success'
-                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                  : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                  ? 'bg-[#14352a]/70 text-[#58e6a9] border-[#45896a]'
+                  : 'bg-[#241315] text-[#f29ca3] border-[#7a343b]'
               }`}
             >
               {statusMessage.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#58e6a9] shrink-0 mt-0.5" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-[#f29ca3] shrink-0 mt-0.5" />
               )}
               <div className="flex-1">
                 <div className="font-medium">{statusMessage.text}</div>
                 {statusMessage.bulletReasons && statusMessage.bulletReasons.length > 0 && (
-                  <div className="mt-2 text-[11px] text-neutral-300">
-                    <div className="font-medium text-neutral-400 mb-1">Possible reasons:</div>
-                    <ul className="space-y-0.5 list-disc list-inside text-neutral-400">
+                  <div className="mt-2 text-[11px] text-[#f2f4f1]">
+                    <div className="font-medium text-[#a2aba6] mb-1">Possible reasons:</div>
+                    <ul className="space-y-0.5 list-disc list-inside text-[#a2aba6]">
                       {statusMessage.bulletReasons.map((reason, idx) => (
                         <li key={idx}>{reason}</li>
                       ))}
@@ -569,7 +569,7 @@ export const AddApiKeyModal: React.FC = () => {
                   </div>
                 )}
                 {statusMessage.count !== undefined && (
-                  <div className="text-[11px] text-neutral-400 mt-0.5">
+                  <div className="text-[11px] text-[#a2aba6] mt-0.5">
                     {statusMessage.count} model(s) discovered and ready for experimentation.
                   </div>
                 )}
@@ -589,22 +589,22 @@ export const AddApiKeyModal: React.FC = () => {
         </div>
 
         {/* Connect Action & Privacy Footer */}
-        <div className="pt-4 border-t border-[#222226] mt-2 flex flex-col gap-3">
+        <div className="pt-3.5 border-t border-[#2c3230] mt-2 flex flex-col gap-2.5">
           <button
             type="button"
             onClick={handleConnect}
             disabled={isLoading || !inputKey.trim()}
-            className={`w-full py-2.5 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+            className={`w-full h-[40px] px-4 rounded-[11px] text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
               isLoading
-                ? 'bg-neutral-800 text-neutral-400 cursor-wait'
+                ? 'bg-[#1f2322] text-[#a2aba6] border border-[#343c39] cursor-wait'
                 : inputKey.trim()
-                  ? 'bg-emerald-500 hover:bg-emerald-400 text-black font-semibold shadow-md shadow-emerald-950'
-                  : 'bg-[#1C1C20] text-neutral-500 cursor-not-allowed border border-[#27272C]'
+                  ? 'bg-[#14352a] hover:bg-[#1a4436] text-[#f2f4f1] border border-[#45896a] hover:border-[#58e6a9]/70 cursor-pointer active:scale-[0.99]'
+                  : 'bg-[#1f2322] text-[#7b8580] cursor-not-allowed border border-[#2f3533]'
             }`}
           >
             {isLoading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#58e6a9]" />
                 <span>{loadingStatus}</span>
               </>
             ) : (
@@ -616,8 +616,8 @@ export const AddApiKeyModal: React.FC = () => {
           </button>
 
           {/* Privacy Disclaimer */}
-          <div className="flex items-center justify-center gap-1.5 text-[11px] text-neutral-500">
-            <Lock className="w-3 h-3 text-neutral-500 shrink-0" />
+          <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#7b8580]">
+            <Lock className="w-3 h-3 text-[#7b8580] shrink-0" />
             <span>Your API key is used only in memory to connect to your selected AI provider.</span>
           </div>
         </div>

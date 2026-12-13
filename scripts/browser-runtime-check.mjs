@@ -96,16 +96,17 @@ try{
         if(window.__dualFail){yield {type:'error',error:{message:'Fixture provider failure'}};return;}
         yield {type:'token',content:'Reply '+params.model+' '+window.__dualCalls.length};yield {type:'complete'};
       }});
-      useAppStore.setState({dualProviderA:p,dualProviderB:p,dualModelA:a,dualModelB:b,dualApiKeyA:'DUMMY_LEFT',dualApiKeyB:'DUMMY_RIGHT',dualNameA:'Fixture A',dualNameB:'Fixture B',dualMessages:[],autoChatState:'idle',autoChatCurrentTurn:0,autoChatTurnLimit:5});
+      useAppStore.setState({dualInteractionMode:'compare',dualProviderA:p,dualProviderB:p,dualModelA:a,dualModelB:b,dualApiKeyA:'DUMMY_LEFT',dualApiKeyB:'DUMMY_RIGHT',dualNameA:'Fixture A',dualNameB:'Fixture B',dualMessages:[],autoChatState:'idle',autoChatCurrentTurn:0,autoChatTurnLimit:5});
     });
-    const input=dual.getByPlaceholder('Type a prompt to send to AI 1 (Left), Both (Up), or AI 2 (Right)...');
+    const input=dual.locator('textarea:visible');
     const send=async(text,button,count)=>{
       await input.fill(text);
-      if(button)await dual.getByRole('button',{name:button,exact:true}).click();else await input.press('Enter');
+      if(button)await dual.keyboard.down(button);
+      try{await input.press('Enter');}finally{if(button)await dual.keyboard.up(button);}
       await dual.waitForFunction(n=>window.__dualCalls.length===n&&!window.__dualState().generating&&!window.__dualState().streaming,count);
     };
-    await send('Left fixture','Send to AI 1 only',1);
-    await send('Right fixture','Send to AI 2 only',2);
+    await send('Left fixture','ArrowLeft',1);
+    await send('Right fixture','ArrowRight',2);
     await send('Both fixture',null,4);
     const calls=await dual.evaluate(()=>window.__dualCalls);
     assert.deepEqual(calls.map(c=>[c.key,c.model]),[['DUMMY_LEFT','fixture-a'],['DUMMY_RIGHT','fixture-b'],['DUMMY_LEFT','fixture-a'],['DUMMY_RIGHT','fixture-b']]);
@@ -114,7 +115,7 @@ try{
     for(const c of calls.slice(2))assert.ok(c.messages.some(m=>m.role==='user'&&m.content==='Both fixture'));
   });
   await check('Automatic dual conversation alternates, stops at limit and restarts',async()=>{
-    await dual.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');useAppStore.getState().clearDualChat();window.__dualCalls=[];});
+    await dual.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');useAppStore.getState().clearDualChat();useAppStore.setState({dualInteractionMode:'conversation'});window.__dualCalls=[];});
     const start=dual.getByRole('button',{name:'Start Talk',exact:true}).filter({visible:true});
     await start.click();
     await dual.waitForFunction(()=>{const s=window.__dualState();return window.__dualCalls.length===5&&s.state==='idle'&&s.turn===5&&!s.generating&&!s.streaming;});
@@ -485,6 +486,10 @@ try{
     const fixture={version:1,kind:'react',files:{'App.jsx':'export default function App(){return null;}'}};
     await d.locator('input[type=file]').setInputFiles({name:'fixture.arhapp',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
     await d.waitForFunction(()=>document.querySelector('#project-source').value.includes('return null'));
+    await d.getByLabel('New file path').fill('src/helper.js');
+    await d.getByRole('button',{name:'Add file',exact:true}).click();
+    await d.getByLabel('File contents').fill('export const answer = 42;');
+    fixture.files['src/helper.js']='export const answer = 42;';
     const downloadPromise=d.waitForEvent('download');await d.getByRole('button',{name:'Export project'}).click();
     const download=await downloadPromise;assert.equal(download.suggestedFilename(),'project.arhapp');
     const bytes=[];for await(const chunk of await download.createReadStream())bytes.push(chunk);

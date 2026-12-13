@@ -37,14 +37,14 @@ export const DualMessageItem: React.FC<DualMessageItemProps> = ({ message, isLat
       switch (message.target) {
         case 'ai1':
           return (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-950/60 text-blue-300 border border-blue-800/40">
+            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#18382b] text-[#58e6a9] border border-[#45896a]/60">
               <ArrowLeft className="w-3 h-3" />
               <span>To AI 1 Only</span>
             </span>
           );
         case 'ai2':
           return (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-pink-950/60 text-pink-300 border border-pink-800/40">
+            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#32291b] text-[#e8bc5d] border border-[#8d723f]/70">
               <ArrowRight className="w-3 h-3" />
               <span>To AI 2 Only</span>
             </span>
@@ -52,7 +52,7 @@ export const DualMessageItem: React.FC<DualMessageItemProps> = ({ message, isLat
         case 'both':
         default:
           return (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-purple-950/60 text-purple-300 border border-purple-800/40">
+            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#222b26] text-[#f2f4f1] border border-[#35443c]">
               <ArrowUp className="w-3 h-3" />
               <span>To Both AIs</span>
             </span>
@@ -64,9 +64,9 @@ export const DualMessageItem: React.FC<DualMessageItemProps> = ({ message, isLat
       <div className="flex flex-col items-center w-full max-w-2xl mx-auto py-2.5 px-2 select-text">
         <div className="flex items-center gap-2 mb-1.5">
           {targetBadge()}
-          <span className="text-[11px] text-neutral-400 font-mono">You</span>
+          <span className="text-[11px] text-[#a2aba6] font-mono">You</span>
         </div>
-        <div className="bg-[#181822] text-neutral-200 border border-[#2B2B38] rounded-2xl px-4 py-2.5 shadow-sm text-xs sm:text-sm leading-relaxed max-w-full">
+        <div className="bg-[#151817] text-[#f2f4f1] border border-[#343c39] rounded-2xl px-4 py-2.5 shadow-sm text-xs sm:text-sm leading-relaxed max-w-full">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
             {message.content || message.userPrompt || ''}
           </ReactMarkdown>
@@ -75,32 +75,32 @@ export const DualMessageItem: React.FC<DualMessageItemProps> = ({ message, isLat
     );
   }
 
-  // 2. AI 1 (Left / Blue) or AI 2 (Right / Pink)
+  // 2. AI 1 (Left / Emerald) or AI 2 (Right / Amber)
   const isAI1 = message.role === 'ai1';
   const theme = isAI1 ? {
     align: 'items-start',
     bubbleCorner: 'rounded-2xl rounded-tl-sm',
-    accentText: 'text-blue-400',
-    border: 'border-blue-500/30 hover:border-blue-500/50',
-    bg: 'bg-[#0C1220]',
-    headerBg: 'bg-[#10182A]',
-    headerBorder: 'border-blue-900/30',
-    badgeBg: 'bg-blue-950/70 text-blue-300 border-blue-800/50',
+    accentText: 'text-[#58e6a9]',
+    border: 'border-[#2f4b3e] hover:border-[#58e6a9]/60',
+    bg: 'bg-[#141716]',
+    headerBg: 'bg-[#181c1a]',
+    headerBorder: 'border-[#28332e]',
+    badgeBg: 'bg-[#18382b] text-[#58e6a9] border-[#45896a]/60',
     label: message.senderName || 'AI 1',
-    dotColor: 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.7)]',
-    preStyle: '[&>pre]:bg-[#070B14] [&>pre]:border-blue-900/30'
+    dotColor: 'bg-[#58e6a9] shadow-[0_0_8px_rgba(88,230,169,0.6)]',
+    preStyle: '[&>pre]:bg-[#0c1712] [&>pre]:border-[#294d3d]'
   } : {
     align: 'items-end',
     bubbleCorner: 'rounded-2xl rounded-tr-sm',
-    accentText: 'text-pink-400',
-    border: 'border-pink-500/30 hover:border-pink-500/50',
-    bg: 'bg-[#180D1A]',
-    headerBg: 'bg-[#201124]',
-    headerBorder: 'border-pink-900/30',
-    badgeBg: 'bg-pink-950/70 text-pink-300 border-pink-800/50',
+    accentText: 'text-[#e8bc5d]',
+    border: 'border-[#5c4b2b] hover:border-[#e8bc5d]/70',
+    bg: 'bg-[#161513]',
+    headerBg: 'bg-[#1b1915]',
+    headerBorder: 'border-[#332c1f]',
+    badgeBg: 'bg-[#32291b] text-[#e8bc5d] border-[#8d723f]/60',
     label: message.senderName || 'AI 2',
-    dotColor: 'bg-pink-500 shadow-[0_0_8px_rgba(236,72,153,0.7)]',
-    preStyle: '[&>pre]:bg-[#120713] [&>pre]:border-pink-900/30'
+    dotColor: 'bg-[#e8bc5d] shadow-[0_0_8px_rgba(232,188,93,0.6)]',
+    preStyle: '[&>pre]:bg-[#14100b] [&>pre]:border-[#4d3f26]'
   };
 
   return (

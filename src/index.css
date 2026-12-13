@@ -287,8 +287,8 @@
   }
 
   body {
-    background-color: #09090A;
-    color: #EDEDED;
+    background-color: #111312;
+    color: #f2f4f1;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 }
@@ -302,14 +302,29 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272A;
+  background: #2c3531;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3F3F46;
+  background: #3d4843;
 }
 
 /* Editorial display font utility */
 .font-editorial {
-  font-family: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Bodoni Moda', 'Instrument Serif', Georgia, serif;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.22s ease-out both;
 }

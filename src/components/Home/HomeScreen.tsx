@@ -3,7 +3,7 @@ import { ARHLogo } from './ARHLogo';
 import { Greeting } from './Greeting';
 import { ChatInput } from '../Chat/ChatInput';
 import { ChatModeToggle } from '../Navigation/ChatModeToggle';
-import { KeyRound, Terminal, Info, Database } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import type { MessageAttachment } from '../../types/chat';
 
@@ -12,152 +12,157 @@ interface HomeScreenProps {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ onSendMessage }) => {
-  const { 
-    setApiKeyModalOpen, 
-    setKeyVaultOpen,
-    storedKeys,
-    setDeveloperModeOpen,
+  const {
+    setApiKeyModalOpen,
+    setModelSelectorOpen,
     setAboutModalOpen,
-    apiKey, 
+    apiKey,
     selectedProvider,
+    selectedModel,
   } = useAppStore();
 
   const isConnected = Boolean(apiKey);
 
   return (
-    <div className="relative min-h-screen w-full bg-[#08080A] flex flex-col justify-between p-4 sm:p-6 md:p-8 overflow-hidden select-none">
-      {/* Background ambient lighting - soft vignette glow */}
-      <div 
-        className="pointer-events-none absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[550px] bg-gradient-to-b from-white/[0.018] via-white/[0.006] to-transparent rounded-full blur-3xl" 
+    <div className="relative flex-1 w-full bg-[#111312] flex flex-col justify-between overflow-hidden select-none">
+      {/* Atmospheric Radial Glow */}
+      <div
+        className="pointer-events-none absolute inset-0 overflow-hidden"
         aria-hidden="true"
-      />
-
-      {/* Top Header Bar */}
-      <header className="relative z-50 pointer-events-auto flex items-center justify-between w-full max-w-7xl mx-auto gap-2">
-        {/* Top-Left: ARH Logo & Subtitle */}
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          <div 
-            className="flex items-center cursor-pointer transition-opacity hover:opacity-90"
-            onClick={() => window.location.reload()}
-            title="ARH"
-          >
-            <ARHLogo size="xs" />
-          </div>
-          <div className="h-4 w-px bg-neutral-800 hidden sm:block" aria-hidden="true" />
-          <span className="text-xs sm:text-sm text-neutral-400 font-normal tracking-wide hidden sm:inline">
-            AI API Testing Ground
-          </span>
-        </div>
-
-        {/* Top-Center: Segmented Pill Switcher [ Chat | Dual ] (Dead Center in Header on desktop) */}
-        <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 pointer-events-auto hidden sm:block">
-          <ChatModeToggle />
-        </div>
-
-        {/* Top-Right: Add API Key, Stored Keys & About Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Add API Key / Connected Provider */}
-          <button
-            type="button"
-            onClick={() => setApiKeyModalOpen(true)}
-            className="group flex items-center justify-center w-9 h-9 sm:w-auto sm:px-3 bg-[#101013] hover:bg-[#18181D] text-neutral-200 hover:text-white border border-[#232328] hover:border-[#35353C] rounded-xl text-xs font-medium shadow-sm transition-all duration-200 cursor-pointer shrink-0"
-            title={isConnected ? `Connected: ${selectedProvider?.name || 'API Key Connected'}` : 'Connect API Key'}
-          >
-            <KeyRound className="w-4 h-4 text-neutral-400 group-hover:text-emerald-400 transition-colors shrink-0" />
-            <span className="hidden sm:inline whitespace-nowrap ml-2">
-              {isConnected ? (selectedProvider?.name || 'Connected') : 'Add API Key'}
-            </span>
-            {isConnected && (
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse ml-1 shrink-0" />
-            )}
-          </button>
-
-          {/* Stored Keys */}
-          <button
-            type="button"
-            onClick={() => setKeyVaultOpen(true)}
-            className="group relative flex items-center justify-center w-9 h-9 sm:w-auto sm:px-3 bg-[#101013] hover:bg-[#18181D] text-neutral-200 hover:text-white border border-[#232328] hover:border-[#35353C] rounded-xl text-xs font-medium shadow-sm transition-all duration-200 cursor-pointer shrink-0"
-            title="Open Stored API Keys Vault"
-          >
-            <Database className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span className="hidden sm:inline whitespace-nowrap ml-2">Stored Keys</span>
-            {/* Desktop badge */}
-            <span className="hidden sm:inline-flex ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-neutral-800 text-neutral-300 group-hover:text-white border border-neutral-700 shrink-0">
-              {storedKeys.length}
-            </span>
-            {/* Mobile badge matching user screenshot */}
-            {storedKeys.length > 0 && (
-              <span className="sm:hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-[#1C1C22] text-neutral-300 border border-[#3A3A45] flex items-center justify-center shadow-md">
-                {storedKeys.length}
-              </span>
-            )}
-          </button>
-
-          {/* About */}
-          <button
-            type="button"
-            onClick={() => setAboutModalOpen(true)}
-            className="flex items-center justify-center w-9 h-9 sm:w-auto sm:px-3 bg-[#101013] hover:bg-[#18181D] text-neutral-200 hover:text-white border border-[#232328] hover:border-[#35353C] rounded-xl text-xs font-medium shadow-sm transition-all cursor-pointer shrink-0"
-            title="About ARH Application"
-          >
-            <Info className="w-4 h-4 text-neutral-400 shrink-0" />
-            <span className="hidden sm:inline whitespace-nowrap ml-1.5">About</span>
-          </button>
-
-          {/* Dev Mode (Inspector) */}
-          {isConnected && (
-            <button
-              type="button"
-              onClick={() => setDeveloperModeOpen(true)}
-              className="flex items-center justify-center w-9 h-9 sm:w-auto sm:px-2.5 bg-[#121215] hover:bg-[#1A1A1E] text-neutral-400 hover:text-neutral-200 border border-[#222226] hover:border-[#303036] rounded-xl text-xs font-medium transition-all cursor-pointer shrink-0"
-              title="Open Developer Inspector"
-            >
-              <Terminal className="w-4 h-4 text-neutral-400 shrink-0" />
-              <span className="hidden sm:inline whitespace-nowrap ml-1.5">Dev Mode</span>
-            </button>
-          )}
-        </div>
-      </header>
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(60% 50% at 50% 42%, rgba(37, 48, 42, 0.55) 0%, rgba(20, 22, 21, 0.45) 55%, rgba(8, 12, 11, 0.1) 100%)',
+          }}
+        />
+      </div>
 
       {/* Main Centered Content */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-3xl mx-auto px-2 pointer-events-auto">
-        <div className="w-full flex flex-col items-center -translate-y-4 sm:-translate-y-8 md:-translate-y-12">
-          {/* ARH Metallic Logo Badge */}
-          <div className="mb-4 sm:mb-5 animate-fade-in">
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-[780px] mx-auto px-4 sm:px-6 py-4 sm:py-6 pointer-events-auto">
+        <div className="w-full flex flex-col items-center">
+          {/* ARH Hero Logo centered inside concentric orbital rings */}
+          <div className="relative flex items-center justify-center mb-1 animate-fade-in">
+            <div
+              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center scale-[0.76]"
+              aria-hidden="true"
+            >
+              <img
+                src="/assets/figma/chat-ring-1.svg"
+                alt=""
+                width={240}
+                height={240}
+                className="absolute max-w-none opacity-90"
+              />
+              <img
+                src="/assets/figma/chat-ring-2.svg"
+                alt=""
+                width={327}
+                height={327}
+                className="absolute max-w-none opacity-90"
+              />
+              <img
+                src="/assets/figma/chat-ring-3.svg"
+                alt=""
+                width={414}
+                height={414}
+                className="absolute max-w-none opacity-90"
+              />
+              <img
+                src="/assets/figma/chat-ring-4.svg"
+                alt=""
+                width={501}
+                height={501}
+                className="absolute max-w-none opacity-90"
+              />
+              <img
+                src="/assets/figma/chat-ring-5.svg"
+                alt=""
+                width={588}
+                height={588}
+                className="absolute max-w-none opacity-90"
+              />
+            </div>
             <ARHLogo size="md" />
           </div>
 
           {/* Dynamic Editorial Greeting */}
-          <div className="mb-5 sm:mb-7 text-center px-4">
+          <div className="text-center px-2">
             <Greeting />
           </div>
 
-          {/* Mobile Segmented Pill Switcher [ Chat | Dual ] (Centered below greeting on mobile) */}
-          <div className="sm:hidden mb-6 flex justify-center w-full animate-fade-in">
+          {/* Subtitle */}
+          <p className="mt-1.5 sm:mt-2 text-[13px] sm:text-[14.5px] md:text-[15.5px] text-[#a2aba6] font-normal text-center max-w-2xl leading-relaxed">
+            Test AI models through your own API keys in a focused developer workbench.
+          </p>
+
+          {/* Mobile Mode Switcher */}
+          <div className="md:hidden mt-4 flex justify-center w-full animate-fade-in">
             <ChatModeToggle />
           </div>
 
-          {/* Centered Chat Input Card */}
-          <div className="w-full">
+          {/* Centered Chat Composer Card */}
+          <div className="w-full mt-6 sm:mt-7">
             <ChatInput onSend={onSendMessage} />
+          </div>
+
+          {/* Primary Connect CTA + Connection Status */}
+          <div className="mt-5 sm:mt-6 flex flex-col items-center gap-2.5 w-full">
+            {!isConnected ? (
+              <button
+                type="button"
+                onClick={() => setApiKeyModalOpen(true)}
+                className="flex items-center justify-center gap-2 h-[38px] w-full max-w-[220px] bg-[#14352a] hover:bg-[#1a4436] border border-[#45896a] hover:border-[#58e6a9]/70 rounded-[11px] text-[#f2f4f1] text-[13px] sm:text-[13.5px] font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-[#58e6a9] shrink-0" />
+                <span>Connect a Provider</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setModelSelectorOpen(true)}
+                className="flex items-center justify-center gap-2 h-[38px] px-5 bg-[#14352a] hover:bg-[#1a4436] border border-[#45896a] hover:border-[#58e6a9]/70 rounded-[11px] text-[#f2f4f1] text-[13px] font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#58e6a9] shrink-0" />
+                <span>
+                  {selectedProvider?.name || 'Connected'} · {selectedModel?.name || selectedModel?.id || 'Select Model'}
+                </span>
+              </button>
+            )}
+
+            <div className="flex items-center justify-center gap-2 text-[12px] sm:text-[13px] text-[#a2aba6]">
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  isConnected ? 'bg-[#58e6a9]' : 'bg-[#a2aba6]'
+                }`}
+              />
+              <span>
+                {isConnected
+                  ? `Ready on ${selectedProvider?.name || 'provider'}${selectedModel ? ` (${selectedModel.name || selectedModel.id})` : ''}.`
+                  : 'No model connected.'}
+              </span>
+            </div>
           </div>
         </div>
       </main>
 
-      {/* Footer Minimal Indicator */}
-      <footer className="relative z-10 text-center py-3 text-xs select-none">
+      {/* Footer with Flanking Hairlines */}
+      <footer className="relative z-10 w-full max-w-[840px] mx-auto px-4 sm:px-6 pb-4 pt-2 flex items-center justify-center gap-4 sm:gap-5 select-none">
+        <div className="hidden sm:block flex-1 max-w-[240px] h-px bg-[#343c39]" aria-hidden="true" />
         <button
           type="button"
           onClick={() => setAboutModalOpen(true)}
-          className="inline-flex items-center gap-2 text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer text-xs"
+          className="inline-flex items-center gap-2 text-[#a2aba6] hover:text-[#f2f4f1] transition-colors cursor-pointer text-[12px] sm:text-[13px] whitespace-nowrap"
           title="About ARH"
         >
-          <span className="font-medium tracking-wide">ARH</span>
-          <span className="text-neutral-700">·</span>
+          <span>ARH</span>
+          <span className="text-[#4d5551]">·</span>
           <span>AI API Testing Ground</span>
-          <span className="text-neutral-700">·</span>
-          <span className="underline underline-offset-2">About</span>
+          <span className="text-[#4d5551]">·</span>
+          <span className="hover:underline underline-offset-4">About</span>
         </button>
+        <div className="hidden sm:block flex-1 max-w-[240px] h-px bg-[#343c39]" aria-hidden="true" />
       </footer>
     </div>
   );
