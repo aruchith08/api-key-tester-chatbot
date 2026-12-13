@@ -1,0 +1,48 @@
+name: ARH runtime verification
+on:
+  push:
+    branches: [arh/runtime-expansion]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arh-runtime-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/verify-runtime-expansion.mjs --quick
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build, check types, run regressions and audit
+        run: node scripts/verify-runtime-expansion.mjs --install --resolve-workbench
+      - name: Preserve verification report and candidate lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arh-verification
+          path: |
+            .arh-verification/report.json
+            workbench/package-lock.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
