@@ -1,10 +1,12 @@
-// Staging smoke test, no credentials, no external provider requests.
+// Staging smoke test, no live provider credentials or external provider requests.
+import {stagingAccess} from './staging-auth.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {validateReleaseOrigins} from './prepare-runtime-release.mjs';
 const [app,python,web,data]=validateReleaseOrigins(['APP','PYTHON','WEB','DATA'].map(k=>process.env['ARH_RELEASE_'+k+'_ORIGIN']));
+const access=stagingAccess([app,python,web,data]);
 const engine=process.env.ARH_BROWSER_ENGINE||'chromium';
 if(!['chromium','firefox'].includes(engine))throw Error('Unsupported browser engine');
 const report=JSON.parse(await readFile('.arh-verification/staging-http-report.json','utf8'));
@@ -16,12 +18,24 @@ const results=[];
 async function check(name,fn){
   const started=performance.now();
   try{await fn();results.push({name,status:'passed',durationMs:Math.round(performance.now()-started)});console.log('PASS '+name);}
-  catch(e){results.push({name,status:'failed',error:String(e?.message||e).slice(0,600),durationMs:Math.round(performance.now()-started)});console.error('FAIL '+name+': '+e);}
+  catch(e){results.push({name,status:'failed',error:access.redact(e?.message||e).slice(0,600),durationMs:Math.round(performance.now()-started)});console.error('FAIL '+name+': '+access.redact(e?.message||e));}
 }
 try{
   const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1280,height:800}});
   const origins=new Set([app,python,web,data]);
-  await ctx.route('**/*',r=>origins.has(new URL(r.request().url()).origin)?r.continue():r.abort());
+  // The browser never receives a reusable credential or authenticated URL.
+  // Fetch only exact-origin GETs; never forward redirects or auth cookies.
+  await ctx.route('**/*',async route=>{
+    const request=route.request();
+    if(!origins.has(new URL(request.url()).origin)||request.method()!=='GET')return route.abort();
+    if(!access.protected)return route.continue();
+    try{
+      const headers=Object.fromEntries(access.headersFor(request.url(),await request.allHeaders()));
+      const response=await route.fetch({headers,maxRedirects:0,maxRetries:0,timeout:60000});
+      if(response.status()>=300&&response.status()<400||response.headers()['set-cookie']){await response.dispose();return route.abort();}
+      await route.fulfill({response});await response.dispose();
+    }catch{await route.abort().catch(()=>{});}
+  });
   const p=await ctx.newPage();p.setDefaultTimeout(30000);
   await check('ARH staging entry and no real API key',async()=>{
     const r=await p.goto(app);assert.equal(r.status(),200);
@@ -58,6 +72,7 @@ try{
     assert.match(await w.getByRole('alert').innerText(),/bundler|configured/i);
     await w.getByRole('button',{name:'Node.js',exact:true}).click();
     await w.getByRole('button',{name:'Run project',exact:true}).click();
+    await w.getByRole('alert').waitFor();
     assert.match(await w.getByRole('alert').innerText(),/disabled/i);
   });
   const d=await ctx.newPage();d.setDefaultTimeout(60000);
@@ -86,7 +101,7 @@ try{
   });
   await check('Deployed English OCR',async()=>{
     const fixture=await ctx.newPage();await fixture.setContent('<body style="margin:0;background:white;color:black;font:bold 48px Arial">ARH TEST 42</body>');
-    const png=await fixture.locator('body').screenshot();await fixture.close();
+    const png=await fixture.screenshot({type:'png'});await fixture.close();
     await d.getByRole('button',{name:'OCR',exact:true}).click();
     await d.locator('input[type=file]').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:png});
     await d.getByRole('button',{name:'Run',exact:true}).click();

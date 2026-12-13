@@ -1,4 +1,5 @@
-// Read-only checks of explicitly approved staging runtime origins. No deploy, credentials or provider calls.
+// Read-only checks of explicitly approved staging runtime origins. No deploy or provider calls.
+import {stagingAccess} from './staging-auth.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve,dirname} from 'node:path';
@@ -97,7 +98,10 @@ export async function verifyRelease(manifest,approved,fetcher=fetch){
 async function main(){
   if(!process.argv[2])throw Error('Supply a trusted locally generated release-manifest.json and the four ARH_RELEASE_*_ORIGIN environment variables.');
   const manifest=JSON.parse(await readFile(resolve(process.argv[2]),'utf8'));
-  const report=await verifyRelease(manifest,envNames.map(n=>process.env[n]));
+  const approved=envNames.map(n=>process.env[n]);
+  const access=stagingAccess(approved);
+  const report=await verifyRelease(manifest,approved,(url,options)=>access.request(url,options));
+  for(const r of report.results)if(r.error)r.error=access.redact(r.error);
   const path=resolve('.arh-verification/staging-http-report.json');
   await mkdir(dirname(path),{recursive:true});await writeFile(path,JSON.stringify(report,null,2)+'\n');
   console.log(report.status+': '+report.results.filter(r=>r.status==='passed').length+'/'+report.results.length+' checks; '+path);

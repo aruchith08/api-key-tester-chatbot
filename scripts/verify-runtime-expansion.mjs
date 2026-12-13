@@ -24,7 +24,7 @@ function skip(label,reason){results.push({label,status:'blocked',reason});consol
 step('Project contract unit tests',process.execPath,['--test','tests/project.test.mjs','tests/sql-values.test.mjs','tests/web-runtime.test.mjs','tests/data-runtime.test.mjs'],workbench);
 step('Runtime-host HTTP contract tests',process.execPath,['--test','runtime-host/host.test.mjs']);
 step('Release origin and header contract tests',process.execPath,['--test','scripts/runtime-release.test.mjs']);
-step('Staging HTTP verification contracts',process.execPath,['--test','scripts/verify-runtime-release.test.mjs']);
+step('Staging HTTP verification contracts',process.execPath,['--test','scripts/verify-runtime-release.test.mjs','scripts/staging-auth.test.mjs']);
 step('Vercel static runtime routing contracts',process.execPath,['--test','scripts/prepare-vercel-runtime.test.mjs']);
 if(!args.has('--quick')){
   let appReady=existsSync(join(root,'node_modules','vite','package.json'));

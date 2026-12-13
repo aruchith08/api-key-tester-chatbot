@@ -14,6 +14,8 @@ concurrency:
 jobs:
   staging:
     if: github.ref == 'refs/heads/arh/runtime-expansion'
+    # Configure exact branch restriction and required reviewer before adding secrets.
+    environment: arh-staging-verification
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -28,7 +30,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '26'
-      - name: Public staging reachability preflight
+      - name: Staging reachability preflight
+        env:
+          ARH_STAGING_APP_BYPASS: ${{ secrets.ARH_STAGING_APP_BYPASS }}
+          ARH_STAGING_PYTHON_BYPASS: ${{ secrets.ARH_STAGING_PYTHON_BYPASS }}
+          ARH_STAGING_WEB_BYPASS: ${{ secrets.ARH_STAGING_WEB_BYPASS }}
+          ARH_STAGING_DATA_BYPASS: ${{ secrets.ARH_STAGING_DATA_BYPASS }}
         run: node scripts/staging-preflight.mjs
       - name: Rebuild reviewed release assets
         run: |
@@ -40,14 +47,24 @@ jobs:
           VITE_ARH_WORKBENCH_MODE=web npm run build -- --outDir dist-web
           VITE_ARH_WORKBENCH_MODE=data npm run build -- --outDir dist-data
       - name: Verify deployed asset bytes and headers
+        env:
+          ARH_STAGING_APP_BYPASS: ${{ secrets.ARH_STAGING_APP_BYPASS }}
+          ARH_STAGING_PYTHON_BYPASS: ${{ secrets.ARH_STAGING_PYTHON_BYPASS }}
+          ARH_STAGING_WEB_BYPASS: ${{ secrets.ARH_STAGING_WEB_BYPASS }}
+          ARH_STAGING_DATA_BYPASS: ${{ secrets.ARH_STAGING_DATA_BYPASS }}
         run: |
           node scripts/prepare-runtime-release.mjs
           node scripts/verify-runtime-release.mjs .arh-verification/runtime-release/release-manifest.json
+      - name: Install Chromium (no staging secrets)
+        run: node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Test actual deployed runtimes
         env:
+          ARH_STAGING_APP_BYPASS: ${{ secrets.ARH_STAGING_APP_BYPASS }}
+          ARH_STAGING_PYTHON_BYPASS: ${{ secrets.ARH_STAGING_PYTHON_BYPASS }}
+          ARH_STAGING_WEB_BYPASS: ${{ secrets.ARH_STAGING_WEB_BYPASS }}
+          ARH_STAGING_DATA_BYPASS: ${{ secrets.ARH_STAGING_DATA_BYPASS }}
           ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
         run: |
-          node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
           node scripts/staging-browser-check.mjs
       - name: Preserve staging reports
         if: always()
