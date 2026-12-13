@@ -141,6 +141,16 @@ try{
     const files=await Promise.all(result.files.map(async f=>({name:f.name,text:await(await fetch(f.url)).text()})));
     result.files.forEach(f=>URL.revokeObjectURL(f.url));return {...result,files};
   },{code,timeout});
+  await check('Long Python source is fully visible and cancellable before execution',async()=>{
+    const review=page.getByRole('dialog',{name:'Review Python code'});
+    const pending=run('#'.repeat(1600)+'END_OF_REVIEW');
+    await review.waitFor();
+    assert.ok((await review.locator('pre').textContent()).endsWith('END_OF_REVIEW'));
+    assert.equal(await page.locator('iframe[title="ARH Python execution"]').count(),0);
+    await review.getByRole('button',{name:'Cancel'}).click();
+    assert.equal((await pending).error,'Execution declined.');
+    assert.equal(await review.count(),0);
+  });
   await check('Actual Pyodide arithmetic and generated CSV',async()=>{
     const r=await run("print(6*7)\nwith open('test.csv','w') as f:\n    f.write('x,y\\n1,2\\n')");
     assert.equal(r.success,true,JSON.stringify(r));assert.match(r.stdout,/42/);

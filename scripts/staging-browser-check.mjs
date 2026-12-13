@@ -138,6 +138,10 @@ try{
     const local=w.frameLocator('iframe[title="Local React output"]');
     await local.getByRole('button',{name:'Count: 0'}).click();
     await local.getByRole('button',{name:'Count: 1'}).waitFor();
+    const previewFrame=w.locator('iframe[title="Local React output"]');
+    assert.equal(await previewFrame.getAttribute('sandbox'),'allow-same-origin');
+    assert.match(await previewFrame.getAttribute('srcdoc'),/default-src 'none'/);
+    assert.equal(await local.locator('script,iframe,object,embed,form').count(),0);
     const editor=w.getByLabel('File contents');
     const original=await editor.inputValue();
     await editor.fill(original.replace('ARH demo','Updated locally'));

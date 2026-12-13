@@ -25,7 +25,13 @@ class SandboxRunner {
     let url: URL;
     try { url = runtimeUrl(import.meta.env.VITE_ARH_RUNTIME_URL, window.location.origin); }
     catch (error) { return failure(error instanceof Error ? error.message : 'Runtime is not configured.'); }
-    if (!window.confirm('Run this Python code on the dedicated ARH runtime? It receives only the script, not your API key. Review the code in chat before approving.\n\n' + code.slice(0, 1500) + (code.length > 1500 ? '\n… (preview truncated)' : ''))) return failure('Execution declined.');
+    if (code.length > 500 || code.split('\n').length > 8) {
+      const approved = await this.review(code, signal);
+      if (!approved) return failure(signal?.aborted ? 'Execution cancelled.' : 'Execution declined.');
+      if (this.cancel) return failure('Python is already running.');
+    } else if (!window.confirm('Run this Python code on the dedicated ARH runtime? Never include secrets.\n\n' + code)) {
+      return failure('Execution declined.');
+    }
     if (signal?.aborted) return failure('Execution cancelled.');
 
     const id = crypto.randomUUID();
@@ -83,6 +89,47 @@ class SandboxRunner {
         frame.src = url.href;
         document.body.appendChild(frame);
       } catch { cancel('Could not initialize runtime.'); }
+    });
+  }
+
+  private review(code: string, signal?: AbortSignal): Promise<boolean> {
+    return new Promise(resolve => {
+      const dialog = document.createElement('dialog');
+      dialog.setAttribute('aria-label', 'Review Python code');
+      dialog.style.cssText = 'margin:auto;width:min(92vw,760px);background:#151817;color:#f2f4f1;padding:20px;border:1px solid #4d5551;border-radius:16px';
+      const title = document.createElement('h2');
+      title.textContent = 'Review Python code before running';
+      const note = document.createElement('p');
+      note.textContent = 'Only this script goes to the isolated runtime. Check every line for secrets and unexpected actions.';
+      const source = document.createElement('pre');
+      source.style.cssText = 'max-height:52vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#111312;padding:12px;margin:16px 0';
+      source.tabIndex = 0;
+      source.textContent = code;
+      const decline = document.createElement('button');
+      const approve = document.createElement('button');
+      decline.textContent = 'Cancel';
+      decline.autofocus = true;
+      approve.textContent = 'Run Python';
+      approve.style.cssText = 'margin-left:20px;color:#58e6a9';
+      let done = false;
+      const finish = (allowed: boolean) => {
+        if (done) return;
+        done = true;
+        signal?.removeEventListener('abort', cancel);
+        this.cancel = null;
+        dialog.remove();
+        resolve(allowed);
+      };
+      const cancel = () => finish(false);
+      this.cancel = cancel;
+      signal?.addEventListener('abort', cancel, { once: true });
+      decline.onclick = cancel;
+      approve.onclick = () => finish(true);
+      dialog.oncancel = cancel;
+      dialog.onclose = cancel;
+      dialog.append(title, note, source, decline, approve);
+      try { document.body.append(dialog); dialog.showModal(); }
+      catch { cancel(); }
     });
   }
 
