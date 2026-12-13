@@ -1,9 +1,11 @@
 {
-  "batch": "02a-typescript-native-compiler",
-  "baseCommit": "5d9f54fdae41f34f4c1a93db629fc2c36cdb0576",
+  "batch": "02b-tailwind4-visual-migration",
+  "baseCommit": "e7a9f8eeea36dc2cf027fea94ecee2ec1c4971c2",
   "app": {
-    "typescript": "7.0.2",
-    "@types/node": "26.6.12"
+    "tailwindcss": "4.3.5"
   },
-  "workbench": {}
+  "workbench": {},
+  "addAppDev": {
+    "@tailwindcss/postcss": "4.3.5"
+  }
 }
