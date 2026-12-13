@@ -97,13 +97,17 @@ jobs:
           ARH_RELEASE_PYTHON_ORIGIN: https://python.example
           ARH_RELEASE_WEB_ORIGIN: https://web.example
           ARH_RELEASE_DATA_ORIGIN: https://data.example
-        run: node scripts/prepare-runtime-release.mjs
+        run: |
+          node scripts/prepare-runtime-release.mjs
+          node scripts/prepare-vercel-runtime.mjs
       - name: Preserve release manifest
         if: matrix.engine == 'chromium'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arh-static-release-manifest
-          path: .arh-verification/runtime-release/release-manifest.json
+          path: |
+            .arh-verification/runtime-release/release-manifest.json
+            .arh-verification/vercel-runtime/*/.vercel/output/config.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
