@@ -1,6 +1,7 @@
 // Staging smoke test, no live provider credentials or external provider requests.
 import {stagingAccess} from './staging-auth.mjs';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -12,6 +13,21 @@ if(!['chromium','firefox'].includes(engine))throw Error('Unsupported browser eng
 const report=JSON.parse(await readFile('.arh-verification/staging-http-report.json','utf8'));
 assert.equal(report.status,'passed','HTTP verification must pass first');
 assert.deepEqual(report.origins,{app,python,web,data});
+const manifest=JSON.parse(await readFile('.arh-verification/runtime-release/release-manifest.json','utf8'));
+assert.deepEqual(manifest.origins,{app,python,web,data});
+const reviewed=new Map();
+for(const [kind,origin] of [['python',python],['web',web],['data',data]]){
+  for(const asset of manifest.files[kind])reviewed.set(origin+'/'+asset.path,asset);
+  reviewed.set(origin+'/',manifest.files[kind].find(a=>a.path==='index.html'));
+}
+const networkIssues=[];
+function noteNetwork(url,reason){
+  if(networkIssues.length>=80)return;
+  try{const u=new URL(url);if(![app,python,web,data].includes(u.origin))return;
+    networkIssues.push({origin:u.origin,path:u.pathname.slice(0,240),reason:access.redact(reason).slice(0,180)});
+  }catch{}
+}
+
 const {chromium,firefox}=await import(pathToFileURL(join(process.env.ARH_BROWSER_DEPS,'node_modules/playwright/index.mjs')).href);
 const browser=await ({chromium,firefox})[engine].launch({headless:true});
 const results=[];
@@ -30,12 +46,42 @@ try{
     if(!origins.has(new URL(request.url()).origin)||request.method()!=='GET')return route.abort();
     if(!access.protected)return route.continue();
     try{
-      const headers=Object.fromEntries(access.headersFor(request.url(),await request.allHeaders()));
-      const response=await route.fetch({headers,maxRedirects:0,maxRetries:0,timeout:60000});
-      if(response.status()>=300&&response.status()<400||response.headers()['set-cookie']){await response.dispose();return route.abort();}
-      await route.fulfill({response});await response.dispose();
-    }catch{await route.abort().catch(()=>{});}
+      const u=new URL(request.url());
+      if(u.origin===app){
+        const headers=Object.fromEntries(access.headersFor(request.url(),await request.allHeaders()));
+        const response=await route.fetch({headers,maxRedirects:0,maxRetries:0,timeout:60000});
+        try{
+          if(response.status()>=300&&response.status()<400||response.headers()['set-cookie'])throw Error('App request redirected or returned cookie');
+          await route.fulfill({response});
+        }finally{await response.dispose();}
+        return;
+      }
+      // Fetch real deployed bytes, not the local rebuild. Bound and recheck
+      // each runtime asset before delivering the decoded response to Chromium.
+      const asset=reviewed.get(u.origin+u.pathname);
+      if(!asset)throw Error('Request outside reviewed static manifest');
+      const response=await access.request(request.url(),{method:'GET',cache:'no-store',signal:AbortSignal.timeout(60000)});
+      try{
+        if(response.status!==200||response.headers.has('set-cookie')||!response.body)throw Error('Runtime HTTP '+response.status);
+        const reader=response.body.getReader(),chunks=[];let size=0;
+        const hash=createHash('sha256');
+        try{
+          while(true){
+            const {done,value}=await reader.read();if(done)break;
+            size+=value.byteLength;if(size>asset.bytes)throw Error('Runtime body exceeds reviewed size');
+            hash.update(value);chunks.push(Buffer.from(value));
+          }
+        }finally{try{await reader.cancel();}catch{}reader.releaseLock();}
+        if(size!==asset.bytes||hash.digest('hex')!==asset.sha256)throw Error('Runtime asset integrity mismatch');
+        const headers=Object.fromEntries(response.headers);
+        // Node fetch returns decompressed bytes; do not replay stale wire headers.
+        for(const name of ['content-encoding','content-length','transfer-encoding','connection','keep-alive'])delete headers[name];
+        await route.fulfill({status:200,headers,body:Buffer.concat(chunks,size)});
+      }finally{try{await response.body?.cancel();}catch{}}
+    }catch(e){noteNetwork(request.url(),e?.message||e);await route.abort().catch(()=>{});}
   });
+  ctx.on('requestfailed',request=>noteNetwork(request.url(),request.failure()?.errorText||'request failed'));
+  ctx.on('response',response=>{if(response.status()>=400||response.status()>=300&&response.status()<400)noteNetwork(response.url(),'HTTP '+response.status());});
   const p=await ctx.newPage();p.setDefaultTimeout(30000);
   await check('ARH staging entry and no real API key',async()=>{
     const r=await p.goto(app);assert.equal(r.status(),200);
@@ -58,7 +104,9 @@ try{
       f.src=python+'/#'+new URLSearchParams({parent:location.origin,id});
       document.body.appendChild(f);
     }),{python});
-    assert.equal(result.type,'SUCCESS',JSON.stringify(result));assert.deepEqual(result.stdout.trim().split(/\s+/),['42','False']);
+    assert.equal(result.type,'SUCCESS',JSON.stringify(result));const lines=result.stdout.trim().split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    assert.deepEqual(lines.slice(-2),['42','False']);
+    assert.ok(lines.slice(0,-2).every(l=>['Loading numpy','Loaded numpy'].includes(l)),'Unexpected Python output before fixture result');
   });
   const w=await ctx.newPage();w.setDefaultTimeout(30000);
   await check('Web workbench is cross-origin isolated and gated',async()=>{
@@ -76,17 +124,24 @@ try{
     assert.match(await w.getByRole('alert').innerText(),/disabled/i);
   });
   const d=await ctx.newPage();d.setDefaultTimeout(60000);
-  await check('Deployed DuckDB and PGlite execute queries',async()=>{
-    assert.equal((await d.goto(data)).status(),200);
-    assert.equal(await d.evaluate(()=>crossOriginIsolated),true);
-    for(const tab of ['DuckDB','PGlite']){
+  for(const tab of ['DuckDB','PGlite']){
+    await check('Deployed '+tab+' executes query',async()=>{
+      assert.equal((await d.goto(data)).status(),200);
+      assert.equal(await d.evaluate(()=>crossOriginIsolated),true);
       await d.getByRole('button',{name:tab,exact:true}).click();
       await d.getByRole('textbox',{name:'SQL query'}).fill('SELECT 42 AS answer');
       await d.getByRole('button',{name:'Run',exact:true}).click();
-      await d.getByRole('button',{name:'Download result'}).waitFor();
-      const result=JSON.parse(await d.locator('pre').innerText());assert.equal(Number(result.rows[0].answer),42);
-    }
-  });
+      const start=networkIssues.length;
+      try{
+        await d.waitForFunction(()=>document.querySelector('pre')||document.querySelector('[role=alert]'),{},{timeout:90000});
+        const errors=await d.getByRole('alert').allTextContents();
+        assert.deepEqual(errors,[],tab+' reported '+access.redact(errors.join(' ')));
+        const result=JSON.parse(await d.locator('pre').innerText());assert.equal(Number(result.rows[0].answer),42);
+      }catch(e){
+        throw Error(tab+': '+access.redact(e?.message||e)+'; network: '+JSON.stringify(networkIssues.slice(start).slice(-6)));
+      }
+    });
+  }
   await check('Deployed PDF extraction',async()=>{
     await d.getByRole('button',{name:'PDF',exact:true}).click();
     await d.locator('input[type=file]').setInputFiles('scripts/fixtures/embedded-text.pdf');
@@ -111,6 +166,6 @@ try{
 }finally{
   await browser.close();
   await mkdir('.arh-verification',{recursive:true});
-  await writeFile('.arh-verification/staging-browser-report.json',JSON.stringify({engine,results,notCovered:['Sandpack external bundler','WebContainers execution','Live provider keys','Real-device performance','Main app runtime URL configuration']},null,2));
+  await writeFile('.arh-verification/staging-browser-report.json',JSON.stringify({engine,results,networkIssues,notCovered:['Sandpack external bundler','WebContainers execution','Live provider keys','Real-device performance','Main app runtime URL configuration']},null,2));
 }
-if(results.length!==7||results.some(r=>r.status!=='passed'))process.exitCode=1;
+if(results.length!==8||results.some(r=>r.status!=='passed'))process.exitCode=1;
