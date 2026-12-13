@@ -1,9 +1,12 @@
+import LocalPreview from './LocalPreview.jsx';
+import Drafts from './Drafts.jsx';
 import Terminal from './Terminal.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {editProject,parseProject,sampleReact,sampleNode,downloadText} from './project.js';
 import {validateBundlerURL,bootExclusive} from './web-runtime.js';
 
 export default function WebTools({kind}) {
+  const [live,setLive]=useState(false);
   const [source,setSource]=useState(kind==='node'?sampleNode:sampleReact);
   const [project,setProject]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[logs,setLogs]=useState('');
   const [Editor,setEditor]=useState(null);
@@ -35,6 +38,7 @@ export default function WebTools({kind}) {
   }
   useEffect(()=>()=>{generation.current++;clearTimeout(timer.current);const previous=runtime.current;runtime.current=null;try{previous?.teardown();}catch{/* Runtime already closed. */}},[]);
   async function run(){
+    setLive(false);
     stop();setError('');setLogs('');
     const token=generation.current;
     try {
@@ -86,8 +90,17 @@ export default function WebTools({kind}) {
   const previewFiles=project?Object.fromEntries(Object.entries(project.files).map(([k,v])=>['/'+k,v])):{};
   if(project?.kind==='react'&&!Object.hasOwn(previewFiles,'/App.js'))previewFiles['/App.js']="export {default} from './App.jsx';";
   return <section><h2>{kind==='react'?'React preview':'Node.js execution'}</h2>
-    <p>Import an ARH project from chat, review its files, then explicitly run it. Node mode runs index.js only; npm install, terminal and live servers are not enabled in this draft.</p>
-    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}stop();const token=generation.current;try{const raw=await f.text();if(token!==generation.current)return;const imported=parseProject(raw);if(imported.kind!==kind)throw Error('Select the matching runtime.');replaceSource(JSON.stringify(imported));select('');setError('');}catch(err){if(token===generation.current)setError(err.message);}}}/></label>
+    <p>Import an ARH project from chat, review its files, then explicitly run it. The terminal edits local files. External React and Node engines require separate configuration.</p>
+    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}setLive(false);stop();const token=generation.current;try{const raw=await f.text();if(token!==generation.current)return;const imported=parseProject(raw);if(imported.kind!==kind)throw Error('Select the matching runtime.');replaceSource(JSON.stringify(imported));select('');setError('');}catch(err){if(token===generation.current)setError(err.message);}}}/></label>
+    <Drafts kind={kind} source={source} restore={raw=>{setLive(false);stop();replaceSource(raw);select('');setError('');}}/>
+    {kind==='react'&&<>
+      <p>Local React supports a single App component, numeric React.useState, increment/decrement buttons, simple tags and local CSS. No arbitrary scripts, external packages or remote requests.</p>
+      <button disabled={!files&&!live} onClick={()=>{
+        if(!live&&!window.confirm('Render the restricted React subset and update on edits until stopped?'))return;
+        stop();setError('');setLive(!live);
+      }}>{live?'Stop local preview':'Start local preview'}</button>
+      {live&&files&&<LocalPreview files={files}/>}
+    </>}
     {files&&<fieldset><legend>Project files</legend>
       <label>Active file <select value={active} onChange={e=>select(e.target.value)}>
         {Object.keys(files).map(path=><option key={path}>{path}</option>)}
@@ -99,7 +112,7 @@ export default function WebTools({kind}) {
     </fieldset>}
     {files&&<Terminal key={session} source={source} apply={applyCommand}/>}
     <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();replaceSource(e.target.value);}} spellCheck={false}/>
-    <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={stop} disabled={!busy&&!project}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
+    <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={()=>{stop();setLive(false);}} disabled={!busy&&!project&&!live}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
     {error&&<p role="alert">{error}</p>}
     {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={previewFiles} options={{readOnly:true,bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
     {kind==='node'&&<pre aria-live="polite">{logs||'No execution output yet.'}</pre>}

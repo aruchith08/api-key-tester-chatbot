@@ -502,6 +502,31 @@ try{
     assert.equal(headers['cross-origin-embedder-policy'],'require-corp');
     assert.equal(await d.evaluate(()=>crossOriginIsolated),true);
     await d.getByRole('heading',{name:'React preview'}).waitFor();
+    {
+    d.once('dialog',dialog=>dialog.accept());
+    await d.getByRole('button',{name:'Start local preview'}).click();
+    const local=d.frameLocator('iframe[title="Local React output"]');
+    await local.getByRole('button',{name:'Count: 0'}).click();
+    await local.getByRole('button',{name:'Count: 1'}).waitFor();
+    const editor=d.getByLabel('File contents');
+    const original=await editor.inputValue();
+    await editor.fill(original.replace('ARH demo','Updated locally'));
+    await local.getByRole('heading',{name:'Updated locally'}).waitFor();
+    await d.getByRole('button',{name:'Stop local preview'}).click();
+    assert.equal(await d.locator('iframe').count(),0);
+    await d.getByText('Local drafts',{exact:true}).click();
+    await d.getByRole('button',{name:'Save draft',exact:true}).click();
+    await d.reload();
+    await d.getByText('Local drafts',{exact:true}).click();
+    d.once('dialog',dialog=>dialog.accept());
+    await d.getByRole('button',{name:'Restore draft'}).click();
+    assert.ok((await editor.inputValue()).includes('Updated locally'));
+    assert.equal(await d.locator('iframe').count(),0);
+    d.once('dialog',dialog=>dialog.accept());
+    await d.getByRole('button',{name:'Delete drafts'}).click();
+    await d.getByText('Local versions removed.',{exact:true}).waitFor();
+    await editor.fill(original);
+    }
     const fixture={version:1,kind:'react',files:{'App.jsx':'export default function App(){return null;}'}};
     await d.locator('input[type=file]').setInputFiles({name:'fixture.arhapp',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
     await d.waitForFunction(()=>document.querySelector('#project-source').value.includes('return null'));

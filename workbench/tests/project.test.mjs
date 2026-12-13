@@ -67,3 +67,21 @@ test('workbench rejects collisions, escapes, invalid entries and reserved paths'
   assert.throws(()=>commandFor(before,'','touch lib'));
   assert.throws(()=>commandFor(sampleNode,'','write x '+ 'x'.repeat(260)));
 });
+
+import {compilePreview} from '../src/preview.js';
+test('local preview accepts the stock React component and linked CSS',()=>{
+  const files=parseProject(sampleReact).files;
+  const model=compilePreview(files);
+  assert.equal(model.state.get('count'),0);
+  assert.deepEqual(model.tree.children[1].action,{name:'count',delta:1});
+  files['App.jsx']="import './theme.css'; export default function App(){return (<p>OK</p>)}";
+  files['theme.css']='p {color: #123456;}';
+  assert.equal(compilePreview(files).css,files['theme.css']);
+  files['theme.css']='p {background:url(https://example.invalid)}';
+  assert.throws(()=>compilePreview(files));
+});
+test('preview rejects executable expressions, embedded content and resource abuse',()=>{
+  for(const body of ['<script/>','<iframe/>','<img/>','<svg/>','<form/>','<a href="x"/>','<p>{window.location}</p>','<button onClick={()=>fetch(1)}/>','<p></div>','<div>'.repeat(40)+'</div>'.repeat(40),'x'.repeat(33000)]){
+    assert.throws(()=>compilePreview({'App.jsx':'export default function App(){return '+body+';}'}));
+  }
+});
