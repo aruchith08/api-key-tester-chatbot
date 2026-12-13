@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/arh-staging-verification.yml'
       - 'scripts/staging-browser-check.mjs'
+      - 'scripts/staging-auth.mjs'
+      - 'scripts/staging-preflight.mjs'
+      - 'scripts/verify-runtime-release.mjs'
   workflow_dispatch:
 permissions:
   contents: read
