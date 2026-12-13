@@ -30,18 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve candidate patched lockfiles
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm audit fix --package-lock-only --ignore-scripts --no-fund || echo "Candidate root audit still has findings; final audit remains mandatory"
-          cd workbench
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm audit fix --package-lock-only --ignore-scripts --no-fund || echo "Candidate workbench audit still has findings; final audit remains mandatory"
-      - name: Emit candidate lockfiles for review
-        run: |
-          node -e 'for(const path of ["package-lock.json","workbench/package-lock.json"]){const s=require("fs").readFileSync(path,"utf8");for(let i=0;i<s.length;i+=2000)console.log("ARH_LOCK "+path+" "+i+" "+JSON.stringify(s.slice(i,i+2000)));}'
       - name: Build, check types, run regressions and audit
-        run: node scripts/verify-runtime-expansion.mjs --install --resolve-workbench
+        run: node scripts/verify-runtime-expansion.mjs --install
       - name: Preserve verification report and candidate lockfile
         if: always()
         uses: actions/upload-artifact@v4
