@@ -1,9 +1,10 @@
 {
   "batch": "04b-document-ocr-engines",
-  "baseCommit": "37bf101c970c03ebf4002b02239090404f3c998d",
+  "baseCommit": "b376ce6c411028be7c8df693a223be4465d73580",
   "app": {},
   "workbench": {
     "pdfjs-dist": "6.5.438",
-    "tesseract.js": "7.0.0"
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
   }
 }

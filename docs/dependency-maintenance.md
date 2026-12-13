@@ -51,3 +51,6 @@ Candidate run 49087451821 passed all 1,251 regression assertions, 21 browser che
 ## Batch 04b — Document and OCR engines
 
 Candidate upgrades PDF.js (pdfjs-dist) from 5.4.624 to 6.5.438 and Tesseract.js from 6.0.1 to 7.0.0 using the observed npm stable inventory 49083055448. Retain the current verified Tesseract core 6.1.2 and local English language assets initially; candidate resolution and actual browser execution must establish compatibility. No CDN fallback, weaker CSP, or disabled security checks. Existing real PDF and OCR fixture tests are mandatory, along with the entire runtime test suite. Commit only validated dependency locks. No production deployment or frontend redesign.
+
+### Batch 04b corrective candidate
+Run 49087693380 passed PDF.js 6 extraction and 20 of 21 browser checks; OCR failed because Tesseract.js 7 requests tesseract-core-relaxedsimd-lstm.wasm.js while the provisioner copied the direct dependency core 6.1.2. The resolved candidate lockfile explicitly contains Tesseract.js 7's nested core 7.0.0 dependency. Upgrade the direct core to that exact already-resolved version despite the earlier npm latest tag pointing at 6.1.2. Add a major-version consistency guard in the asset provisioner. Retain local asset loading and CSP. No adoption before passing the rerun.
