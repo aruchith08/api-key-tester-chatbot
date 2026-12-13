@@ -138,6 +138,16 @@ try{
     const edited=JSON.parse(await w.locator('#project-source').inputValue());
     assert.equal(edited.files['src/helper.js'],'export const answer = 42;');
     assert.equal(await w.locator('iframe').count(),0);
+    await w.getByText('Project terminal',{exact:true}).click();
+    const command=w.getByLabel('Project command',{exact:true});
+    const output=w.getByRole('log',{name:'Terminal output'});
+    for(const value of ['cd src','cat helper.js','npm install']){
+      await command.fill(value);await command.press('Enter');
+    }
+    assert.match(await output.textContent(),/export const answer = 42;/);
+    assert.match(await output.textContent(),/Unsupported command/);
+    await command.fill('reset');await command.press('Enter');
+    assert.equal(await output.textContent(),'');
     w.on('dialog',d=>d.accept());
     await w.getByRole('button',{name:'Run project',exact:true}).click();
     await w.getByRole('alert').waitFor();
