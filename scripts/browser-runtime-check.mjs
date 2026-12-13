@@ -383,7 +383,7 @@ try{
   await check('Legacy dev proxy is closed for all destinations and methods',async()=>{
     for(const method of ['GET','POST','OPTIONS']){
       const res=await fetch(app+'/api/proxy?url='+encodeURIComponent('https://api.openai.com/v1/models'),{method,redirect:'manual',headers:{Origin:'https://untrusted.example'}});
-      assert.equal(res.status,503);
+      assert.equal(res.status,503,method+' legacy proxy status');
       assert.equal(res.headers.get('cache-control'),'no-store');
       assert.equal(res.headers.has('access-control-allow-origin'),false);
       assert.match(await res.text(),/Legacy ARH proxy is disabled/);
