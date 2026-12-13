@@ -20,7 +20,22 @@ export function parseProject(text) {
   if (raw.kind === 'react' && [...names].some(name=>name === 'package.json' || name.endsWith('/package.json'))) throw Error('Custom React package manifests are disabled.');
   if (raw.kind === 'react' && !Object.hasOwn(files,'App.jsx') && !Object.hasOwn(files,'App.js')) throw Error('React projects require App.jsx or App.js.');
   if (raw.kind === 'node' && !Object.hasOwn(files,'index.js')) throw Error('Node projects require index.js.');
-  return {version:1,kind:raw.kind,files};
+  const directories=raw.directories===undefined?[]:raw.directories;
+  if(!Array.isArray(directories)||directories.length>40||new Set(directories).size!==directories.length)throw Error('Use up to 40 unique directories.');
+  const seen=new Map();
+  for(const path of [...Object.keys(files),...directories]){
+    if(typeof path!=='string'||path.length>160)throw Error('Invalid workspace path.');
+    let prefix='';
+    for(const part of path.split('/')){
+      if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(part)||part.endsWith('.')||/^(constructor|prototype|node_modules|__proto__)$|^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(part))throw Error('Invalid workspace path.');
+      prefix=prefix?prefix+'/'+part:part;
+      const key=prefix.toLowerCase();
+      if(seen.has(key)&&seen.get(key)!==prefix)throw Error('Ambiguous path casing.');
+      if(names.has(key)&&(prefix!==path||directories.includes(path)))throw Error('Conflicting file and directory paths.');
+      seen.set(key,prefix);
+    }
+  }
+  return {version:1,kind:raw.kind,files,...(directories.length?{directories}:{})};
 }
 export const sampleReact = JSON.stringify({version:1,kind:'react',files:{'App.jsx':"import React from 'react';\nexport default function App(){const [count,setCount]=React.useState(0);return <main><h1>ARH demo</h1><button onClick={()=>setCount(count+1)}>Count: {count}</button></main>;}"}},null,2);
 export const sampleNode = JSON.stringify({version:1,kind:'node',files:{'index.js':"console.log('Hello from ARH Node.js');\nconsole.log([1,2,3].reduce((a,b)=>a+b,0));"}},null,2);

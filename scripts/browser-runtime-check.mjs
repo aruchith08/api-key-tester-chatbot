@@ -520,6 +520,18 @@ try{
     assert.equal(await command.inputValue(),'cat helper.js');
     await command.fill('reset');await command.press('Enter');
     assert.equal(await output.textContent(),'');
+    for(const value of ['mkdir lib','cd lib','touch draft.js','write result.js export default 42;','cp result.js copy.js','mv copy.js final.js','edit final.js']){
+      await command.fill(value);await command.press('Enter');
+    }
+    assert.equal(await d.getByLabel('File contents').inputValue(),'export default 42;');
+    d.once('dialog',dialog=>dialog.dismiss());
+    await command.fill('rm draft.js');await command.press('Enter');
+    assert.ok(Object.hasOwn(JSON.parse(await d.locator('#project-source').inputValue()).files,'lib/draft.js'));
+    d.once('dialog',dialog=>dialog.accept());
+    await command.fill('rm draft.js');await command.press('Enter');
+    fixture.directories=['lib'];
+    fixture.files['lib/result.js']='export default 42;';
+    fixture.files['lib/final.js']='export default 42;';
     const downloadPromise=d.waitForEvent('download');await d.getByRole('button',{name:'Export project'}).click();
     const download=await downloadPromise;assert.equal(download.suggestedFilename(),'project.arhapp');
     const bytes=[];for await(const chunk of await download.createReadStream())bytes.push(chunk);

@@ -42,3 +42,28 @@ test('manifest review never invokes scripts',()=>{
   assert.match(inspect(files,'','deps').output,/Scripts present.*\ndependencies a \^1.0.0 \[review/);
   assert.throws(()=>inspect({'package.json':'{"dependencies":[]}'},'','deps'));
 });
+
+import {commandFor} from '../src/terminal.js';
+test('atomic workspace edits and directory round trip',()=>{
+  let source=sampleNode,cwd='';
+  function run(line){
+    const r=commandFor(source,cwd,line);
+    source=r.next??source;cwd=r.cwd;return r;
+  }
+  run('mkdir src');run('cd src');assert.equal(run('ls').output,'');
+  run('touch a.js');assert.match(run('write a.js const value = 42;').confirm,/Overwrite/);
+  run('cp a.js b.js');run('mv b.js c.js');
+  assert.equal(run('edit c.js').active,'src/c.js');
+  assert.match(run('rm a.js').confirm,/Remove/);
+  assert.equal(run('cat c.js').output,'const value = 42;');
+  assert.deepEqual(parseProject(source).directories,['src']);
+});
+test('workbench rejects collisions, escapes, invalid entries and reserved paths',()=>{
+  for(const cmd of ['rm index.js','mv index.js other','cp index.js index.js','touch ../x','mkdir index.js','mkdir node_modules','touch CON.txt','rm /','write index.js/sub bad','touch x\\y','rm -rf /','cp index.js .env'])
+    assert.throws(()=>commandFor(sampleNode,'',cmd),cmd);
+  assert.throws(()=>commandFor(sampleReact,'','write package.json {}'));
+  const before=commandFor(sampleNode,'','mkdir lib').next;
+  assert.throws(()=>commandFor(before,'','touch LIB/a.js'));
+  assert.throws(()=>commandFor(before,'','touch lib'));
+  assert.throws(()=>commandFor(sampleNode,'','write x '+ 'x'.repeat(260)));
+});

@@ -8,15 +8,21 @@ export default function WebTools({kind}) {
   const [project,setProject]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[logs,setLogs]=useState('');
   const [Editor,setEditor]=useState(null);
   const runtime=useRef(null), generation=useRef(0), timer=useRef(null);
+  const [session,restart]=useState(0);
   const [selected,select]=useState(''),[filename,nameFile]=useState('');
   const files=React.useMemo(()=>{
     try{const p=parseProject(source);return p.kind===kind?p.files:null;}catch{return null;}
   },[source,kind]);
   const active=files && Object.hasOwn(files,selected)?selected:Object.keys(files||{})[0];
+  function replaceSource(value){restart(n=>n+1);setSource(value);}
+  function applyCommand({next,active}){
+    if(next){stop();setSource(next);setError('');}
+    if(active)select(active);
+  }
   function edit(path,value,operation){
     try{
       const updated=editProject(source,kind,path,value,operation);
-      stop();setSource(updated);setError('');select(path);
+      stop();replaceSource(updated);setError('');select(path);
       if(operation==='add')nameFile('');
     }catch(err){setError(err.message);}
   }
@@ -81,7 +87,7 @@ export default function WebTools({kind}) {
   if(project?.kind==='react'&&!Object.hasOwn(previewFiles,'/App.js'))previewFiles['/App.js']="export {default} from './App.jsx';";
   return <section><h2>{kind==='react'?'React preview':'Node.js execution'}</h2>
     <p>Import an ARH project from chat, review its files, then explicitly run it. Node mode runs index.js only; npm install, terminal and live servers are not enabled in this draft.</p>
-    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}stop();const token=generation.current;try{const raw=await f.text();if(token!==generation.current)return;const imported=parseProject(raw);if(imported.kind!==kind)throw Error('Select the matching runtime.');setSource(JSON.stringify(imported));select('');setError('');}catch(err){if(token===generation.current)setError(err.message);}}}/></label>
+    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}stop();const token=generation.current;try{const raw=await f.text();if(token!==generation.current)return;const imported=parseProject(raw);if(imported.kind!==kind)throw Error('Select the matching runtime.');replaceSource(JSON.stringify(imported));select('');setError('');}catch(err){if(token===generation.current)setError(err.message);}}}/></label>
     {files&&<fieldset><legend>Project files</legend>
       <label>Active file <select value={active} onChange={e=>select(e.target.value)}>
         {Object.keys(files).map(path=><option key={path}>{path}</option>)}
@@ -91,8 +97,8 @@ export default function WebTools({kind}) {
       <button disabled={!filename} onClick={()=>edit(filename,'','add')}>Add file</button>
       <button onClick={()=>{if(window.confirm('Remove '+active+'?'))edit(active,'','remove');}}>Remove file</button>
     </fieldset>}
-    {files&&<Terminal key={generation.current} files={files}/>}
-    <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();setSource(e.target.value);}} spellCheck={false}/>
+    {files&&<Terminal key={session} source={source} apply={applyCommand}/>}
+    <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();replaceSource(e.target.value);}} spellCheck={false}/>
     <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={stop} disabled={!busy&&!project}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
     {error&&<p role="alert">{error}</p>}
     {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={previewFiles} options={{readOnly:true,bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}

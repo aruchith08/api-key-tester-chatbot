@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
-import {inspect} from './terminal.js';
+import {commandFor} from './terminal.js';
 
-export default function Terminal({files}){
+export default function Terminal({source,apply}){
   const [cwd,cd]=useState(''),[line,input]=useState(''),[log,write]=useState('');
   const [history,remember]=useState([]),[cursor,move]=useState(0);
   function submit(e){
@@ -15,7 +15,9 @@ export default function Terminal({files}){
     if(command==='clear'){write('');return;}
     let output;
     try{
-      const result=inspect(files,cwd,command);
+      const result=commandFor(source,cwd,command);
+      if(result.confirm&&!window.confirm(result.confirm))return;
+      if(result.next||result.active)apply(result);
       cd(result.cwd);output=result.output;
     }catch(error){output='Error: '+error.message;}
     write(previous=>(previous+'/'+cwd+' > '+command+'\n'+output+'\n').slice(-32768));
@@ -31,7 +33,7 @@ export default function Terminal({files}){
     }
   }
   return <details><summary>Project terminal</summary>
-    <p>Read-only local files. Type help for commands. Editing a file resets the session.</p>
+    <p>Project files only. No shell or network. Type help for commands. Editor changes reset terminal history.</p>
     <pre role="log" aria-label="Terminal output" style={{maxHeight:260,overflow:'auto',whiteSpace:'pre-wrap'}}>{log}</pre>
     <form onSubmit={submit}><label>/{cwd} &gt; <input aria-label="Project command" autoComplete="off" spellCheck={false} maxLength={256} value={line} onChange={e=>input(e.target.value)} onKeyDown={key}/></label>
     <button type="submit">Submit command</button></form>
