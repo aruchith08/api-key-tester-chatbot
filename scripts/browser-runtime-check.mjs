@@ -59,6 +59,58 @@ try{
     await page.waitForURL('**/dual');await page.getByRole('tab',{name:'Chat',exact:true}).first().click();
     await page.waitForURL(app+'/');
   });
+  // Test actual mounted dual chat with two mock provider slots, not live credentials.
+  const dual=await ctx.newPage();dual.setDefaultTimeout(15000);
+  await check('Dual chat routes left, right and both to distinct credentials',async()=>{
+    await dual.goto(app+'/dual');
+    await dual.evaluate(async()=>{
+      const {ProviderRegistry}=await import('/src/providers/registry.ts');
+      const {useAppStore}=await import('/src/store/appStore.ts');
+      const p=ProviderRegistry.getById('groq');
+      const a={id:'fixture-a',name:'Fixture A',provider:'Groq',capabilities:{text:true,streaming:true}};
+      const b={id:'fixture-b',name:'Fixture B',provider:'Groq',capabilities:{text:true,streaming:true}};
+      window.__dualCalls=[];window.__dualFail=false;
+      ProviderRegistry.resolveAdapter=()=>({async *streamChat(params){
+        window.__dualCalls.push({key:params.apiKey,model:params.model,messages:structuredClone(params.messages)});
+        if(window.__dualFail){yield {type:'error',error:{message:'Fixture provider failure'}};return;}
+        yield {type:'token',content:'Reply '+params.model+' '+window.__dualCalls.length};yield {type:'complete'};
+      }});
+      useAppStore.setState({dualProviderA:p,dualProviderB:p,dualModelA:a,dualModelB:b,dualApiKeyA:'DUMMY_LEFT',dualApiKeyB:'DUMMY_RIGHT',dualNameA:'Fixture A',dualNameB:'Fixture B',dualMessages:[],autoChatState:'idle',autoChatCurrentTurn:0,autoChatTurnLimit:5});
+    });
+    const input=dual.getByPlaceholder('Type a prompt to send to AI 1 (Left), Both (Up), or AI 2 (Right)...');
+    const send=async(text,button,count)=>{
+      await input.fill(text);
+      if(button)await dual.getByRole('button',{name:button,exact:true}).click();else await input.press('Enter');
+      await dual.waitForFunction(async n=>{const {useAppStore}=await import('/src/store/appStore.ts');return window.__dualCalls.length===n&&!useAppStore.getState().isDualGenerating;},count);
+    };
+    await send('Left fixture','Send to AI 1 only',1);
+    await send('Right fixture','Send to AI 2 only',2);
+    await send('Both fixture',null,4);
+    const calls=await dual.evaluate(()=>window.__dualCalls);
+    assert.deepEqual(calls.map(c=>[c.key,c.model]),[['DUMMY_LEFT','fixture-a'],['DUMMY_RIGHT','fixture-b'],['DUMMY_LEFT','fixture-a'],['DUMMY_RIGHT','fixture-b']]);
+    assert.ok(calls[0].messages.some(m=>m.role==='user'&&m.content==='Left fixture'));
+    assert.ok(calls[1].messages.some(m=>m.role==='user'&&m.content==='Right fixture'));
+    for(const c of calls.slice(2))assert.ok(c.messages.some(m=>m.role==='user'&&m.content==='Both fixture'));
+  });
+  await check('Automatic dual conversation alternates, stops at limit and restarts',async()=>{
+    await dual.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');useAppStore.getState().clearDualChat();window.__dualCalls=[];});
+    const start=dual.getByRole('button',{name:'Start Talk',exact:true}).filter({visible:true});
+    await start.click();
+    await dual.waitForFunction(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');const s=useAppStore.getState();return window.__dualCalls.length===5&&s.autoChatState==='idle'&&s.autoChatCurrentTurn===5;});
+    const calls=await dual.evaluate(()=>window.__dualCalls);
+    assert.deepEqual(calls.map(c=>c.model),['fixture-a','fixture-b','fixture-a','fixture-b','fixture-a']);
+    assert.ok(calls[1].messages.some(m=>m.role==='user'&&m.content.includes('Reply fixture-a')));
+    await start.click();
+    await dual.waitForFunction(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');const s=useAppStore.getState();return window.__dualCalls.length===10&&s.autoChatState==='idle'&&s.autoChatCurrentTurn===5;});
+  });
+  await check('Automatic dual conversation stops on provider failure',async()=>{
+    await dual.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');useAppStore.getState().clearDualChat();window.__dualCalls=[];window.__dualFail=true;});
+    await dual.getByRole('button',{name:'Start Talk',exact:true}).filter({visible:true}).click();
+    await dual.waitForFunction(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');const s=useAppStore.getState();return window.__dualCalls.length===1&&s.autoChatState==='idle'&&!s.isDualGenerating;});
+    const state=await dual.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');const s=useAppStore.getState();return {turn:s.autoChatCurrentTurn,error:s.dualMessages.at(-1)?.error};});
+    assert.equal(state.turn,0);assert.match(state.error,/Fixture provider failure/);
+  });
+  await dual.close();
   const run=async(code,timeout=60000)=>page.evaluate(async ({code,timeout})=>{
     const {sandboxRunner}=await import('/src/sandbox/sandboxRunner.ts');
     const result=await sandboxRunner.runPython(code,undefined,timeout);

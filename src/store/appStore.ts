@@ -713,7 +713,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   clearDualChat: () => {
     const { dualAbortController } = get();
     if (dualAbortController) dualAbortController.abort();
-    set({ dualMessages: [], isDualGenerating: false, dualAbortController: null });
+    set({ dualMessages: [], isDualGenerating: false, dualAbortController: null, autoChatState: 'idle', autoChatCurrentTurn: 0 });
   },
   
   setLastRequest: (lastRequest) => set({ lastRequest }),

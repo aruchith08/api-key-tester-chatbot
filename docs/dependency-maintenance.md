@@ -57,3 +57,7 @@ Run 49087693380 passed PDF.js 6 extraction and 20 of 21 browser checks; OCR fail
 
 ### Batch 04b adopted
 Candidate run 49087903252 passed all 1,251 regression assertions and 21 Chromium checks, including PDF.js 6.5.438, matched Tesseract.js/core 7.0.0 English OCR and both zero-vulnerability npm audits. Adopt exact tested workbench manifest and lockfile. Baseline runtime run 49087903067 also passed Node 22 and 26. Final verification of adopted locks is required. This completes the planned core upgrade targets, not a guarantee every transitive dependency is latest or that live provider/hosting integrations are verified.
+
+## Batch 05a — dual chat runtime integration
+
+The adopted dependency set is complete for the planned targets. Extend browser verification with two separate dummy slot credentials/models, actual left/right/both UI dispatch, five-turn alternating automatic conversation, restart at a completed limit, and provider failure recovery. Fix the existing auto loop that remained running after failure or reused the completed turn count on a fresh start. Count successful turns only, reset clear-chat state, return failure on abort, and invalidate prior auto-loop tokens on pause/stop. Tests use mock adapter streams, not real provider network or real API keys. Pause/resume races, real HTTP streaming, Sandpack and WebContainer execution and deployment remain separate verification tasks. No redesign or Sunday changes.
