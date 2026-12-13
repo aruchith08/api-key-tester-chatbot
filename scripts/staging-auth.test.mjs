@@ -23,3 +23,14 @@ test('partial secrets fail closed; public mode sends no authentication',()=>{
   assert.equal(access.protected,false);
   assert.equal(access.headersFor(origins[0],{[headerName]:'discard'}).has(headerName),false);
 });
+
+test('protected browser gate rejects incomplete, duplicated, unregistered and failed reports',async()=>{
+  const {requiredCases,checkCoverage}=await import('./staging-cases.mjs');
+  const passed=requiredCases.map(name=>({name,status:'passed'}));
+  assert.ok(requiredCases.some(name=>name.includes('QuickJS')));
+  assert.doesNotThrow(()=>checkCoverage(passed));
+  assert.throws(()=>checkCoverage(passed.slice(1)),/Missing/);
+  assert.throws(()=>checkCoverage([passed[1],...passed.slice(1)]),/Duplicate/);
+  assert.throws(()=>checkCoverage([...passed,{name:'unknown',status:'passed'}]),/unregistered/);
+  assert.throws(()=>checkCoverage([{...passed[0],status:'failed'},...passed.slice(1)]),/did not pass/);
+});
