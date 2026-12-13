@@ -4,7 +4,7 @@ Do not host this directory at the ARH application origin or share cookies, API r
 
 ## Local setup
 
-1. Obtain the pinned Pyodide 0.26.4 full distribution from https://pyodide.org/en/0.26.4/usage/downloading-and-deploying.html. Verify the archive's trusted provenance/checksum before extracting. Place the contents (including pyodide.mjs, pyodide.asm.wasm, pyodide-lock.json, python_stdlib.zip and required bundled wheels) under runtime-host/pyodide/. No automatic external downloads or PyPI fallback.
+1. Obtain the pinned Pyodide 314.0.8 full distribution from https://pyodide.org/en/314.0.8/usage/downloading-and-deploying.html. Verify the archive's trusted provenance/checksum before extracting. Place the contents (including pyodide.mjs, pyodide.asm.mjs, pyodide.asm.wasm, pyodide-lock.json, python_stdlib.zip and required bundled wheels) under runtime-host/pyodide/. No automatic external downloads or PyPI fallback.
 2. Run node runtime-host/serve.mjs from the repository. Default parent is http://localhost:5173; runtime URL is http://127.0.0.1:8788/. Override ARH_PARENT_ORIGIN and ARH_RUNTIME_PORT as needed.
 3. Set VITE_ARH_RUNTIME_URL=http://127.0.0.1:8788/ in the app's .env.local and start Vite. Each approved execution creates a fresh frame and worker. If the host is absent, execution fails closed; normal chat and inert text artifacts still work.
 
@@ -18,4 +18,4 @@ The worker may fetch static resources on its own runtime origin. This is not a c
 
 Use a clean browser profile and dummy data only. Seed localStorage, sessionStorage and IndexedDB in the app with unique fake markers. In approved Python use the JS bridge to attempt to read each from the worker, contact the app's origin, contact an external URL and open a WebSocket to it. Confirm the fake markers never appear and cross-origin requests are denied in the network panel. Verify that only the dedicated static host is contacted. Test correct Python output, a bundled numpy import, generated CSV, malformed and oversized messages, wrong origin/source/id, decline confirmation, cancel, infinite loop timeout, frame cleanup, reload and missing/identical-origin configuration. Verify CSP headers on the worker response itself. Test on Chrome, Firefox and mobile before enabling. These are acceptance checks, not results.
 
-References: Pyodide 0.26.4 deployment/loading packages documentation; MDN Content-Security-Policy (worker response headers and sandbox).
+References: Pyodide 314.0.8 deployment/loading packages documentation; MDN Content-Security-Policy (worker response headers and sandbox).
