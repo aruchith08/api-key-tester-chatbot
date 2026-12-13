@@ -16,11 +16,21 @@ const versions=new Map();
 for(let i=0;i<names.length;i+=5){
   await Promise.all(names.slice(i,i+5).map(async name=>{
     try{
-      const response=await fetch('https://registry.npmjs.org/'+encodeURIComponent(name)+'/latest',{signal:AbortSignal.timeout(30000)});
+      const url='https://registry.npmjs.org/'+encodeURIComponent(name);
+      const stable=v=>typeof v==='string'&&/^\d+\.\d+\.\d+(?:\+[0-9A-Za-z.-]+)?$/.test(v);
+      const response=await fetch(url+'/latest',{signal:AbortSignal.timeout(30000)});
       if(!response.ok)throw Error('Registry HTTP '+response.status);
       const data=await response.json();
-      if(typeof data.version!=='string'||!/^\d+\.\d+\.\d+(?:\+[0-9A-Za-z.-]+)?$/.test(data.version))throw Error('Latest tag does not point to a stable semantic version');
-      versions.set(name,{latest:data.version});
+      if(stable(data.version)){versions.set(name,{latest:data.version,latestTag:data.version});return;}
+      // Some packages use a prerelease as the latest tag. Report it separately
+      // and choose the highest published non-deprecated stable version.
+      const metadata=await fetch(url,{headers:{Accept:'application/vnd.npm.install-v1+json'},signal:AbortSignal.timeout(30000)});
+      if(!metadata.ok)throw Error('Registry metadata HTTP '+metadata.status);
+      const pack=await metadata.json();
+      const candidates=Object.entries(pack.versions||{}).filter(([v,m])=>stable(v)&&!m.deprecated).map(([v])=>v);
+      candidates.sort((a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);return y[0]-x[0]||y[1]-x[1]||y[2]-x[2];});
+      if(!candidates.length)throw Error('No published non-deprecated stable release found');
+      versions.set(name,{latest:candidates[0],latestTag:typeof data.version==='string'?data.version:null,selection:'stable fallback'});
     }catch(e){versions.set(name,{error:String(e.message||e)});}
   }));
 }
@@ -29,9 +39,9 @@ for(const row of rows){
   if(row.error){row.status='unknown';continue;}
   const a=row.installed.split('.').map(Number),b=row.latest.split('.').map(Number);
   const first=b.findIndex((v,i)=>v!==a[i]);
-  row.status=first===-1?'current':b[first]<a[first]?'ahead-of-latest-tag':first===0?'major-update':first===1?'minor-update':'patch-update';
+  row.status=first===-1?'current':b[first]<a[first]?'ahead-of-latest-tag':first===0?'major-update':first===1&&a[0]===0?'pre-1.0-breaking-review':first===1?'minor-update':'patch-update';
 }
-const report={checkedAt:new Date().toISOString(),source:'npm registry latest dist-tags',dependencies:rows};
+const report={checkedAt:new Date().toISOString(),source:'npm registry latest dist-tags; non-deprecated stable fallback when latest is prerelease',dependencies:rows};
 mkdirSync(new URL('../.arh-verification/',import.meta.url),{recursive:true});
 writeFileSync(new URL('../.arh-verification/dependency-freshness.json',import.meta.url),JSON.stringify(report,null,2));
 console.table(rows.map(({scope,name,installed,latest,status})=>({scope,name,installed,latest,status})));
