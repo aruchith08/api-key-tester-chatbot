@@ -14,6 +14,9 @@ test('release policies keep Python workers and data origins isolated',()=>{
   assert.match(p.python.overrides['/python-worker.js']['Content-Security-Policy'],/worker-src 'none'; frame-ancestors 'none'/);
   assert.match(p.data.default['Content-Security-Policy'],/connect-src 'self'/);
   assert.match(p.data.default['Content-Security-Policy'],/frame-ancestors 'none'/);
+  const policy=p.web.default['Content-Security-Policy'];
+  assert.match(policy,/worker-src 'self'; connect-src 'self';/);
+  assert.doesNotMatch(policy,/'unsafe-eval'|https:|blob:/);
   for(const kind of ['web','data'])assert.equal(p[kind].default['Cross-Origin-Embedder-Policy'],'require-corp');
 });
 

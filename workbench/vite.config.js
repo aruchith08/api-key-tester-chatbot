@@ -1,3 +1,4 @@
+import {webCSP} from './web-policy.js';
 import {defineConfig,loadEnv} from 'vite';
 import {fileURLToPath} from 'node:url';
 export default defineConfig(({mode})=>{
@@ -14,6 +15,7 @@ export default defineConfig(({mode})=>{
   if(localCandidate&&env.VITE_ARH_WORKBENCH_MODE!=='web')throw Error('Candidate COEP is only for the web workbench.');
   if(localCandidate)headers['Cross-Origin-Embedder-Policy']='credentialless';
   if(env.VITE_ARH_WORKBENCH_MODE==='data')headers['Content-Security-Policy']="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  if(env.VITE_ARH_WORKBENCH_MODE==='web'&&!localCandidate&&!env.VITE_ARH_SANDPACK_BUNDLER_URL&&env.VITE_ARH_WEBCONTAINER_ENABLED!=='true')headers['Content-Security-Policy']=webCSP;
   // Vite HMR needs additional privileges: verify enforcing headers using vite preview, not dev.
   const devHeaders={...headers};
   delete devHeaders['Content-Security-Policy'];

@@ -6,9 +6,15 @@ Data mode accepts local GeoJSON points, lines and polygon outlines or a simple O
 
 A separate build, origin and package from the credential-bearing app, and separate from Sunday. Never deploy it under the main app's domain or give it access to credentials, cookies, APIs, or personal data. Open it in a new tab with noopener/noreferrer. Project files are intentionally transferred by download/import, not shared browser storage or automatic uploads.
 
-Install dependencies in this directory, generate and review package-lock.json, audit dependencies and build before deployment. No lockfile or installed packages have been produced in this environment. Set VITE_ARH_WORKBENCH_MODE=web. Configure VITE_ARH_SANDPACK_BUNDLER_URL to a reviewed separate HTTPS Sandpack bundler. Sandpack's preview can contact its bundler, package/CDN services and external destinations; this is not an offline sandbox. Never use secrets. For Node, only set VITE_ARH_WEBCONTAINER_ENABLED=true after license review and verified COOP/COEP deployment. Node executes index.js, no package install/terminal/server yet. Use a separate origin from the Python runtime.
+Install dependencies in this directory, generate and review package-lock.json, audit dependencies and build before deployment. Use npm ci with the reviewed lockfile. Set VITE_ARH_WORKBENCH_MODE=web. Configure VITE_ARH_SANDPACK_BUNDLER_URL to a reviewed separate HTTPS Sandpack bundler. Sandpack's preview can contact its bundler, package/CDN services and external destinations; this is not an offline sandbox. Never use secrets. For Node, only set VITE_ARH_WEBCONTAINER_ENABLED=true after license review and verified COOP/COEP deployment. The external Node candidate executes index.js only when enabled. Use a separate origin from the Python runtime.
 
 Run npm run dev inside workbench, then open http://127.0.0.1:8789. In the main app build set VITE_ARH_WEB_WORKBENCH_URL to that URL (production HTTPS). Verify that the opened tab has no opener, no credential storage and no automatic file transfer. Test import/export, path validation, React counter, preview cancellation, Node output/timeout and tab navigation. Test browser compatibility and security before enabling.
+
+## Local JavaScript
+
+On the Node.js tab, use Review and run JavaScript or enter `run js` in the project terminal. Each run requires explicit approval of a fresh module snapshot. A dedicated worker loads the pinned synchronous QuickJS WebAssembly build. Only project .js and .json files are included, excluding package.json and package-lock.json. Use relative CommonJS require paths. Workspace JS is interpreted inside the guest. Host functions, browser APIs, Node built-ins, installation scripts and network imports are unavailable.
+
+Each worker is discarded after one run. The guest heap limit is 16 MiB, stack limit 256 KiB, execution deadline one second, outer deadline ten seconds including loading, and output cap 65,536 UTF-16 code units. The heap limit excludes worker and WebAssembly engine overhead. Queued promises are unsupported. Test with npm test and the browser suite. Staging must serve the complete hashed worker dependency graph, WebAssembly MIME type, web CSP and isolation headers.
 
 ## Data mode
 

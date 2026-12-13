@@ -1,3 +1,4 @@
+import {webCSP} from '../workbench/web-policy.js';
 // Creates isolated, static-only deployment inputs. Never deploys or calls a provider.
 import {readFile,readdir,mkdir,writeFile,copyFile,lstat,rm} from 'node:fs/promises';
 import {join,resolve,relative,sep} from 'node:path';
@@ -22,7 +23,7 @@ const crossOrigin={'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embe
 export function releasePolicies(parent){
   return {
     python:{default:{...common,'Cache-Control':'no-store','Content-Security-Policy':pythonCSP+"worker-src 'self'; frame-ancestors "+parent},overrides:{'/python-worker.js':{'Content-Security-Policy':pythonCSP+"worker-src 'none'; frame-ancestors 'none'"}}},
-    web:{default:{...common,...crossOrigin,'X-Frame-Options':'DENY','Cache-Control':'no-store'},overrides:{}},
+    web:{default:{...common,...crossOrigin,'Content-Security-Policy':webCSP,'X-Frame-Options':'DENY','Cache-Control':'no-store'},overrides:{}},
     data:{default:{...common,...crossOrigin,'Cache-Control':'no-store','Content-Security-Policy':dataCSP,'X-Frame-Options':'DENY'},overrides:{}}
   };
 }

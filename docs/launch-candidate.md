@@ -9,9 +9,15 @@ The protected preview is the demo environment. Use an authorized browser profile
 3. Open Data workbench. Run SELECT 42 AS answer in DuckDB and PGlite. Preview the bundled GeoJSON and rotate the OBJ sample. OCR and PDF use local files.
 4. Return to Dual to demonstrate the controls. Do not submit live requests without credentials and a budget. Enter targets both. Hold left or right arrow with Enter to select a side.
 
+## JavaScript process check
+
+In Web workbench select Node.js, open Project terminal and type `run js`. Review index.js, cancel once, then repeat and approve. The sample should print 6 after its greeting. Use Stop or Ctrl+C in the terminal to cancel. The external Run project control must still reject an unconfigured Node environment.
+
+The QuickJS engine supports synchronous CommonJS and local JSON dependencies. Check the deployed build independently for execution and cancellation before promotion. Full Node APIs, package installation, asynchronous tasks and unrestricted browser React remain separate gates.
+
 ## Release boundaries
 
-The React interpreter supports a restricted component grammar. External Sandpack, Node execution, npm installs, arbitrary JS, Git push and autonomous file edits are unavailable. Review changes manually. Drafts are plain local storage. Python needs explicit approval and its host only permits the configured parent.
+The React interpreter supports a restricted component grammar. Local JavaScript runs in a disposable QuickJS worker. External Sandpack, Node execution, npm installs, Git push and autonomous file edits remain unavailable. Review changes manually. Drafts are plain local storage. Python needs explicit approval and its host only permits the configured parent.
 
 Before public runtime release provision approved production origins with matching parent CSP, verify scoped environment settings and protection, rebuild and validate the exact deployment. Never point production at protected staging. Require user approval before merging or promoting. Roll back to the recorded prior production deployment if regression occurs. Keep previous runtime assets compatible until verification completes.
 

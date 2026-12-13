@@ -1,3 +1,5 @@
+import ScriptReview from './ScriptReview.jsx';
+import {scriptFiles} from './script-files.js';
 import Changes from './Changes.jsx';
 import LocalPreview from './LocalPreview.jsx';
 import Drafts from './Drafts.jsx';
@@ -7,6 +9,7 @@ import {editProject,parseProject,sampleReact,sampleNode,downloadText} from './pr
 import {validateBundlerURL,bootExclusive} from './web-runtime.js';
 
 export default function WebTools({kind}) {
+  const [review,setReview]=useState(null);
   const [live,setLive]=useState(false);
   const [source,setSource]=useState(kind==='node'?sampleNode:sampleReact);
   const [project,setProject]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[logs,setLogs]=useState('');
@@ -30,7 +33,41 @@ export default function WebTools({kind}) {
       if(operation==='add')nameFile('');
     }catch(err){setError(err.message);}
   }
+  function requestScript(){
+    if(busy||!files||kind!=='node')return;
+    stop();setError('');setLogs('');
+    setReview(source);
+  }
+  function executeScript(){
+    if(!review||review!==source||kind!=='node'||!files||busy){
+      setReview(null);setError('Project changed. Review it again.');return;
+    }
+    stop();
+    const token=generation.current;
+    function finish(error,output){
+      if(generation.current!==token)return;
+      stop();
+      if(error)setError(error);
+      else setLogs(output+'\nJavaScript finished.');
+    }
+    try{
+      if(!crossOriginIsolated||typeof WebAssembly==='undefined'||typeof Worker==='undefined'){
+        throw Error('Unavailable');
+      }
+      const worker=new Worker(new URL('./javascript.worker.js',import.meta.url),{type:'module'});
+      runtime.current={teardown:()=>worker.terminate()};
+      setBusy(true);
+      timer.current=setTimeout(()=>finish('JavaScript worker timed out.'),10000);
+      worker.onerror=worker.onmessageerror=()=>finish('JavaScript worker failed.');
+      worker.onmessage=({data})=>{
+        if(typeof data?.output==='string'&&data.output.length<=65536)finish(null,data.output);
+        else finish(data?.error||'Invalid JavaScript output.');
+      };
+      worker.postMessage(JSON.stringify({version:1,kind:'node',files:scriptFiles(files)}));
+    }catch{finish('JavaScript requires an isolated page with workers and WebAssembly.');}
+  }
   function stop(){
+    setReview(null);
     generation.current++;
     clearTimeout(timer.current);
     const previous=runtime.current;runtime.current=null;
@@ -112,11 +149,18 @@ export default function WebTools({kind}) {
       <button disabled={!filename} onClick={()=>edit(filename,'','add')}>Add file</button>
       <button onClick={()=>{if(window.confirm('Remove '+active+'?'))edit(active,'','remove');}}>Remove file</button>
     </fieldset>}
-    {files&&<Terminal key={session} source={source} apply={applyCommand}/>}
+    {kind==='node'&&<>
+      <h3>Local JavaScript</h3>
+      <p>QuickJS runs synchronous index.js with local CommonJS and JSON files. No Node APIs, network, npm or browser storage. One second of execution, 16 MiB guest heap.</p>
+      <button disabled={!files||busy} onClick={requestScript}>Review and run JavaScript</button>
+      {review&&files&&<ScriptReview files={files} approve={executeScript} cancel={()=>setReview(null)}/>}
+    </>}
+    {files&&<Terminal key={session} source={source} apply={applyCommand}
+      runScript={kind==='node'?requestScript:null} cancelScript={busy?stop:null}/>}
     <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();replaceSource(e.target.value);}} spellCheck={false}/>
     <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={()=>{stop();setLive(false);}} disabled={!busy&&!project&&!live}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
     {error&&<p role="alert">{error}</p>}
     {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={previewFiles} options={{readOnly:true,bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
-    {kind==='node'&&<pre aria-live="polite">{logs||'No execution output yet.'}</pre>}
+    {kind==='node'&&<pre aria-label="Execution output" aria-live="polite">{logs||'No execution output yet.'}</pre>}
   </section>;
 }

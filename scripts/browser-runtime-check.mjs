@@ -624,6 +624,38 @@ try{
     await d.getByRole('alert').getByText('Configure a reviewed separate HTTPS Sandpack bundler.',{exact:true}).waitFor();
     assert.equal(await d.locator('iframe').count(),0);
   });
+  await check('QuickJS review, local dependencies, cancellation, isolation and recovery',async()=>{
+    await d.goto(web);
+    await d.getByRole('button',{name:'Node.js',exact:true}).click();
+    const source=d.locator('#project-source');
+    const output=d.getByLabel('Execution output');
+    const button=name=>d.getByRole('button',{name,exact:true});
+    const fixture=code=>source.fill(JSON.stringify({version:1,kind:'node',files:{
+      'index.js':code,'lib/answer.js':'module.exports=6*7;','note.txt':'excluded fixture'
+    }}));
+    const review=()=>button('Review and run JavaScript').click();
+    const approve=()=>button('Run reviewed JavaScript').click();
+    await fixture("console.log(require('./lib/answer'),typeof fetch,typeof localStorage,typeof process,typeof postMessage)");
+    await review();
+    const modal=d.getByRole('dialog',{name:'Review JavaScript'});
+    await modal.getByText('module.exports=6*7;', {exact:true}).waitFor();
+    assert.doesNotMatch(await modal.textContent(),/excluded fixture/);
+    await modal.getByRole('button',{name:'Cancel'}).click();
+    assert.match(await output.textContent(),/No execution output/);
+    await d.getByText('Project terminal',{exact:true}).click();
+    const cmd=d.getByLabel('Project command');
+    await cmd.fill('run js');await cmd.press('Enter');await approve();
+    await output.filter({hasText:'42 undefined undefined undefined undefined'}).waitFor();
+    await fixture('while(true){}');
+    await review();await approve();await button('Stop').click();
+    assert.equal(await button('Stop').isDisabled(),true);
+    await review();await approve();
+    await d.getByRole('alert').filter({hasText:'JavaScript timed out'}).waitFor();
+    await fixture('console.log("Recovered")');
+    await review();await approve();
+    await output.filter({hasText:'Recovered'}).waitFor();
+    assert.equal(await d.getByRole('alert').count(),0);
+  });
   await check('Web workbench project editor and disabled Node gate',async()=>{
     await d.goto(web);await d.getByRole('heading',{name:'React preview'}).waitFor();
     await d.getByRole('button',{name:'Node.js',exact:true}).click();
