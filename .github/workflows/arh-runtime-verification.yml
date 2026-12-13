@@ -44,3 +44,41 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked app and workbench dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix workbench --no-audit --no-fund
+      - name: Provision isolated test assets
+        run: |
+          npm install --prefix "$RUNNER_TEMP/arh-browser" --no-save --ignore-scripts --no-audit --no-fund playwright@1.66.0 pyodide@0.26.4
+          node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          mkdir -p runtime-host/pyodide
+          cp "$RUNNER_TEMP/arh-browser/node_modules/pyodide/"{pyodide.mjs,pyodide.asm.js,pyodide.asm.wasm,pyodide-lock.json,python_stdlib.zip} runtime-host/pyodide/
+      - name: Build workbench fixtures
+        working-directory: workbench
+        run: |
+          VITE_ARH_WORKBENCH_MODE=web npm run build -- --outDir dist-web
+          VITE_ARH_WORKBENCH_MODE=data npm run build -- --outDir dist-data
+      - name: Execute Chromium integration tests
+        env:
+          ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
+        run: node scripts/browser-runtime-check.mjs
+      - name: Preserve browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arh-browser-verification
+          path: .arh-verification/browser-report.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
