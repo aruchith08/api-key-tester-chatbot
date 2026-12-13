@@ -7,17 +7,23 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: "#09090A",
-        surface: "#121214",
-        "surface-hover": "#18181B",
-        border: "#232326",
-        "border-subtle": "#1C1C1F",
-        accent: "#10B981",
-        "muted-text": "#71717A",
-        "primary-text": "#EDEDED",
+        background: "#111312",
+        "dual-background": "#081210",
+        surface: "#151817",
+        "surface-hover": "#1d2321",
+        "nav-surface": "#101413",
+        "popover-surface": "#151b18",
+        border: "#343c39",
+        "border-subtle": "#293831",
+        accent: "#58e6a9",
+        "accent-border": "#45896a",
+        "accent-surface": "#14352a",
+        amber: "#e8bc5d",
+        "muted-text": "#a2aba6",
+        "primary-text": "#f2f4f1",
       },
       fontFamily: {
-        editorial: ["'Instrument Serif'", "'Cormorant Garamond'", "Georgia", "serif"],
+        editorial: ["'Bodoni Moda'", "'Instrument Serif'", "Georgia", "serif"],
         sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "Roboto", "sans-serif"],
       },
       boxShadow: {

@@ -7,6 +7,7 @@ import { ModelSelector } from './components/Chat/ModelSelector';
 import { DeveloperMode } from './components/Developer/DeveloperMode';
 import { AboutModal } from './components/About/AboutModal';
 import { FilePreviewDrawer } from './components/Chat/FilePreviewDrawer';
+import { AppHeader } from './components/Navigation/AppHeader';
 import { useAppStore } from './store/appStore';
 import { AlertCircle, X } from 'lucide-react';
 
@@ -23,21 +24,24 @@ export function App() {
   }, [setActiveChatTab]);
 
   return (
-    <div className="relative min-h-screen bg-[#09090A] text-[#EDEDED] font-sans antialiased overflow-x-hidden">
+    <div className="relative flex flex-col min-h-screen bg-[#111312] text-[#f2f4f1] font-sans antialiased overflow-x-hidden">
       {/* Toast Notification (Positioned cleanly below header and capsule to prevent overlap) */}
       {notification && (
         <div 
           onClick={clearNotification}
-          className="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2.5 px-4 py-2.5 bg-[#15151A]/95 backdrop-blur-md text-neutral-200 border border-[#2F2F38] hover:border-neutral-400 rounded-2xl shadow-2xl shadow-black/80 text-xs sm:text-sm cursor-pointer transition-all animate-fade-in max-w-[92vw] sm:max-w-md pointer-events-auto"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2.5 px-4 py-2.5 bg-[#151b18]/95 backdrop-blur-md text-[#f2f4f1] border border-[#35443c] hover:border-[#45896a] rounded-2xl shadow-2xl shadow-black/80 text-xs sm:text-sm cursor-pointer transition-all animate-fade-in max-w-[92vw] sm:max-w-md pointer-events-auto"
         >
-          <AlertCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+          <AlertCircle className="w-4 h-4 text-[#58e6a9] shrink-0" />
           <span className="truncate">{notification}</span>
-          <X className="w-3.5 h-3.5 text-neutral-400 hover:text-white shrink-0 ml-1" />
+          <X className="w-3.5 h-3.5 text-[#a2aba6] hover:text-[#f2f4f1] shrink-0 ml-1" />
         </div>
       )}
 
+      {/* Common Persistent Header across Chat & Dual */}
+      <AppHeader />
+
       {/* Dedicated Page Router: ChatPage (/) vs DualPage (/dual) */}
-      <div key={activeChatTab} className="min-h-screen w-full animate-fade-in">
+      <div className="flex-1 flex flex-col w-full">
         {activeChatTab === 'dual' ? <DualPage /> : <ChatPage />}
       </div>
 

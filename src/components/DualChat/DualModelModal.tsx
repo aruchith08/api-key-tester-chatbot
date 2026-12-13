@@ -47,12 +47,12 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
   } = useAppStore();
 
   const isSlotA = slot === 'A';
-  const accentText = isSlotA ? 'text-blue-400' : 'text-pink-400';
-  const accentBorder = isSlotA ? 'border-blue-500/50' : 'border-pink-500/50';
-  const accentBg = isSlotA ? 'bg-blue-600' : 'bg-pink-600';
+  const accentText = isSlotA ? 'text-[#58e6a9]' : 'text-[#e8bc5d]';
+  const accentBorder = isSlotA ? 'border-[#57e5a8]/70' : 'border-[#8d723f]';
+  const accentBg = isSlotA ? 'bg-[#143629]' : 'bg-[#282218]';
   const badgeClass = isSlotA 
-    ? 'bg-blue-950/60 text-blue-300 border-blue-800/40' 
-    : 'bg-pink-950/60 text-pink-300 border-pink-800/40';
+    ? 'bg-[#18382b] text-[#58e6a9] border-[#45896a]/60' 
+    : 'bg-[#32291b] text-[#e8bc5d] border-[#8d723f]/60';
 
   const slotKey = isSlotA ? dualApiKeyA : dualApiKeyB;
   const slotProvider = isSlotA ? dualProviderA : dualProviderB;
@@ -245,22 +245,22 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0b0d0c]/80 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
       <div 
-        className="w-full max-w-xl bg-[#101014] border border-[#222228] rounded-2xl shadow-2xl flex flex-col max-h-[88vh] overflow-hidden"
+        className="w-full max-w-xl bg-[#151817] border border-[#343c39] rounded-2xl shadow-2xl flex flex-col max-h-[88vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#1E1E24]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#2c3230]">
           <div className="flex items-center gap-2">
             <Zap className={`w-4 h-4 ${accentText}`} />
             <div>
-              <h2 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-semibold text-[#f2f4f1] flex items-center gap-2">
                 <span>Select Model for AI {slot === 'A' ? '1' : '2'}</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-medium border ${badgeClass}`}>
-                  Slot {slot === 'A' ? '1 (Blue)' : '2 (Pink)'}
+                  Slot {slot === 'A' ? '1' : '2'}
                 </span>
               </h2>
             </div>
@@ -272,7 +272,7 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
               type="button"
               onClick={handleRefreshModels}
               disabled={isRefreshing}
-              className="flex items-center gap-1 px-2.5 py-1 text-[11px] bg-[#18181C] hover:bg-[#222228] text-neutral-300 hover:text-white border border-[#2B2B30] rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1 text-[11px] bg-[#101211] hover:bg-[#1a1f1d] text-[#a2aba6] hover:text-[#f2f4f1] border border-[#2f3533] rounded-lg transition-colors cursor-pointer"
               title="Refresh models dynamically from API"
             >
               <RefreshCw className={`w-3 h-3 ${accentText} ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -282,7 +282,7 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
             <button
               type="button"
               onClick={onClose}
-              className="p-1 text-neutral-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
+              className="p-1 text-[#7b8580] hover:text-[#f2f4f1] hover:bg-[#1a1f1d] rounded-lg transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -290,12 +290,12 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
         </div>
 
         {/* Provider Selector Strip */}
-        <div className="px-5 py-2.5 border-b border-[#1E1E24] bg-[#0B0B0E]">
+        <div className="px-5 py-2.5 border-b border-[#2c3230] bg-[#101211]">
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider">
+            <label className="text-[10px] font-medium text-[#a2aba6] uppercase tracking-wider">
               Choose Provider
             </label>
-            <span className="text-[10px] text-neutral-500 font-mono">
+            <span className="text-[10px] text-[#7b8580] font-mono tabular-nums">
               {ProviderRegistry.getAll().length} Available
             </span>
           </div>
@@ -310,13 +310,13 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
                   onClick={() => setSelectedProviderId(prov.id)}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                     isCurrent
-                      ? `bg-[#1E1E26] text-white border ${accentBorder} shadow-sm`
-                      : 'bg-[#141418] text-neutral-400 hover:text-neutral-200 border border-[#24242A]'
+                      ? `bg-[#1d2321] text-[#f2f4f1] border ${accentBorder} shadow-sm`
+                      : 'bg-[#151817] text-[#a2aba6] hover:text-[#f2f4f1] border border-[#2c3230]'
                   }`}
                 >
                   <span>{prov.name}</span>
                   {hasStoredKey && (
-                    <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" title="Key stored in vault" />
+                    <ShieldCheck className="w-3 h-3 text-[#58e6a9] shrink-0" title="Key stored in vault" />
                   )}
                 </button>
               );
@@ -326,7 +326,7 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
 
         {/* Category Filter Tabs */}
         {categories.length > 1 && (
-          <div className="flex items-center gap-1 overflow-x-auto px-5 py-2 border-b border-[#1A1A20] bg-[#0E0E12] no-scrollbar">
+          <div className="flex items-center gap-1 overflow-x-auto px-5 py-2 border-b border-[#2c3230] bg-[#111312] no-scrollbar">
             {categories.map((cat) => (
               <button
                 key={cat.id}
@@ -334,8 +334,10 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
                 onClick={() => setActiveCategory(cat.id)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                   activeCategory === cat.id
-                    ? 'bg-neutral-200 text-neutral-900 shadow-xs'
-                    : 'bg-[#16161B] text-neutral-400 hover:text-neutral-200 hover:bg-[#202026]'
+                    ? isSlotA
+                      ? 'bg-[#204534] text-[#f2f4f1] border border-[#45896a]'
+                      : 'bg-[#282218] text-[#e8bc5d] border border-[#8d723f]'
+                    : 'bg-[#151817] text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1a1f1d] border border-[#2c3230]'
                 }`}
               >
                 {cat.label}
@@ -345,24 +347,24 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
         )}
 
         {/* Search Bar */}
-        <div className="px-5 py-2 border-b border-[#1A1A20] bg-[#0E0E12]">
+        <div className="px-5 py-2 border-b border-[#2c3230] bg-[#111312]">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#7b8580] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Search ${activeProvider.name} models...`}
-              className="w-full bg-[#16161B] text-xs text-white placeholder-neutral-500 pl-8.5 pr-3 py-1.5 rounded-xl border border-[#26262E] focus:outline-none focus:border-neutral-500 transition-colors"
+              className="w-full bg-[#101211] text-xs text-[#f2f4f1] placeholder-[#7b8580] pl-8.5 pr-3 py-1.5 rounded-xl border border-[#2f3533] focus:outline-none focus:border-[#45896a] transition-colors"
               autoFocus
             />
           </div>
         </div>
 
         {/* Model List */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-1.5 max-h-[380px]" style={{ scrollbarWidth: 'thin' }}>
+        <div className="flex-1 overflow-y-auto p-3 space-y-1.5 max-h-[380px] bg-[#101211]" style={{ scrollbarWidth: 'thin' }}>
           {filteredModels.length === 0 ? (
-            <div className="text-center py-10 text-neutral-400 text-xs sm:text-sm">
+            <div className="text-center py-10 text-[#7b8580] text-xs sm:text-sm">
               No models found matching "{search}".
             </div>
           ) : (
@@ -381,8 +383,10 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
                   onClick={() => handleSelectModel(m)}
                   className={`w-full flex items-start justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     isSelected
-                      ? `bg-neutral-200 text-neutral-900 font-medium border-neutral-300 shadow-sm`
-                      : 'bg-[#131317] hover:bg-[#18181E] text-neutral-200 border-[#202026] hover:border-[#2E2E38]'
+                      ? isSlotA
+                        ? 'bg-[#204534]/75 text-[#f2f4f1] border-[#45896a] shadow-sm'
+                        : 'bg-[#282218] text-[#f2f4f1] border-[#8d723f] shadow-sm'
+                      : 'bg-[#151817] hover:bg-[#1a1f1d] text-[#f2f4f1] border-[#2c3230] hover:border-[#363e3b]'
                   }`}
                 >
                   <div className="min-w-0 pr-3 flex-1">
@@ -392,65 +396,56 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
                       </span>
                       {m.publisher && (
                         <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
-                          isSelected ? 'bg-neutral-300 text-neutral-900 font-medium' : 'bg-[#222228] text-neutral-400'
+                          isSelected ? 'bg-[#101211]/70 text-[#f2f4f1] border border-[#343c39]' : 'bg-[#101211] text-[#a2aba6] border border-[#2c3230]'
                         }`}>
                           {m.publisher}{m.parameterSize ? ` · ${m.parameterSize}` : ''}
                         </span>
                       )}
                       {m.contextWindow && (
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
-                          isSelected ? 'bg-neutral-300 text-neutral-800' : 'bg-[#222228] text-neutral-400'
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono tabular-nums ${
+                          isSelected ? 'bg-[#101211]/70 text-[#f2f4f1]' : 'bg-[#101211] text-[#a2aba6]'
                         }`}>
                           {Math.round(m.contextWindow / 1000)}k ctx
                         </span>
                       )}
                     </div>
 
-                    <div className={`text-[11px] font-mono truncate mt-0.5 ${isSelected ? 'text-neutral-700' : 'text-neutral-500'}`}>
+                    <div className={`text-[11px] font-mono truncate mt-0.5 ${isSelected ? 'text-[#a2aba6]' : 'text-[#7b8580]'}`}>
                       {m.apiModelId || m.id}
                     </div>
 
                     {/* Capability Badges */}
                     <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                       {isFreeEndpoint && (
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
-                          isSelected 
-                            ? 'bg-emerald-600/20 text-emerald-900 border border-emerald-600/30' 
-                            : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                        }`}>
-                          🟢 Free Endpoint · Rate limited
+                        <span className="inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded font-medium bg-[#14352a] text-[#58e6a9] border border-[#45896a]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#58e6a9]" />
+                          <span>Free Endpoint · Rate limited</span>
                         </span>
                       )}
 
                       {isReasoning && (
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
-                          isSelected ? 'bg-purple-300 text-purple-900' : 'bg-purple-500/10 text-purple-300'
-                        }`}>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 bg-[#282218] text-[#e8bc5d] border border-[#8d723f]/70">
                           <Brain className="w-2.5 h-2.5" />
                           <span>Reasoning</span>
                         </span>
                       )}
 
                       {isVision && (
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
-                          isSelected ? 'bg-sky-300 text-sky-900' : 'bg-sky-500/10 text-sky-300'
-                        }`}>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 bg-[#14352a] text-[#58e6a9] border border-[#45896a]/70">
                           <Eye className="w-2.5 h-2.5" />
                           <span>Vision</span>
                         </span>
                       )}
 
                       {m.supportsChat && !isVision && !isReasoning && (
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
-                          isSelected ? 'bg-neutral-300 text-neutral-800' : 'bg-white/5 text-neutral-400'
-                        }`}>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 bg-[#101211] text-[#a2aba6] border border-[#2c3230]">
                           <MessageSquare className="w-2.5 h-2.5" />
                           <span>Chat</span>
                         </span>
                       )}
 
                       {m.description && m.description.includes('availability not verified') && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#282218] text-[#e8bc5d] border border-[#8d723f]/70">
                           Unverified catalog
                         </span>
                       )}
@@ -459,7 +454,7 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
 
                   <div className="shrink-0 flex items-center gap-2 mt-0.5">
                     {isSelected && (
-                      <Check className="w-4 h-4 text-neutral-900 shrink-0" />
+                      <Check className={`w-4 h-4 shrink-0 ${isSlotA ? 'text-[#58e6a9]' : 'text-[#e8bc5d]'}`} />
                     )}
                   </div>
                 </button>
@@ -469,7 +464,7 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
         </div>
 
         {/* Custom Model ID Entry */}
-        <div className="px-5 py-3 border-t border-[#1E1E24] bg-[#0B0B0E]">
+        <div className="px-5 py-3 border-t border-[#2c3230] bg-[#151817]">
           {!showCustomInput ? (
             <div className="flex items-center justify-between">
               <button
@@ -480,7 +475,7 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
                 <Plus className="w-3.5 h-3.5" />
                 <span>Enter custom model ID</span>
               </button>
-              <span className="text-[11px] text-neutral-500 font-mono">
+              <span className="text-[11px] text-[#7b8580] font-mono tabular-nums">
                 {filteredModels.length} models for {activeProvider.name}
               </span>
             </div>
@@ -491,21 +486,21 @@ export const DualModelModal: React.FC<DualModelModalProps> = ({ slot, onClose })
                 value={customModelInput}
                 onChange={(e) => setCustomModelInput(e.target.value)}
                 placeholder="e.g. meta-llama/llama-3.3-70b-instruct or custom-model-id"
-                className="flex-1 bg-[#17171A] border border-[#2B2B32] rounded-xl px-3 py-1.5 text-xs text-neutral-200 placeholder-neutral-600 outline-none"
+                className="flex-1 bg-[#101211] border border-[#2f3533] focus:border-[#45896a] rounded-xl px-3 py-1.5 text-xs text-[#f2f4f1] placeholder-[#7b8580] outline-none"
                 autoFocus
               />
               <button
                 type="button"
                 onClick={handleAddCustomModel}
                 disabled={!customModelInput.trim()}
-                className={`px-3 py-1.5 ${accentBg} text-white text-xs font-medium rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer`}
+                className={`px-3 py-1.5 ${accentBg} text-[#f2f4f1] text-xs font-medium rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer`}
               >
                 Use
               </button>
               <button
                 type="button"
                 onClick={() => setShowCustomInput(false)}
-                className="px-2.5 py-1.5 bg-[#1B1B20] text-neutral-400 hover:text-white text-xs rounded-xl transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 bg-[#101211] border border-[#2f3533] text-[#a2aba6] hover:text-[#f2f4f1] text-xs rounded-xl transition-colors cursor-pointer"
               >
                 Cancel
               </button>

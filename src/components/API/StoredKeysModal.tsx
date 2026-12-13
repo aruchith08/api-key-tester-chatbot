@@ -249,23 +249,23 @@ export const StoredKeysModal: React.FC = () => {
       onClick={() => setKeyVaultOpen(false)}
     >
       <div
-        className="relative w-full sm:max-w-2xl bg-[#111113] border-t sm:border border-[#26262B] rounded-t-2xl sm:rounded-2xl shadow-2xl shadow-black overflow-hidden max-h-[92vh] flex flex-col"
+        className="relative w-full sm:max-w-2xl bg-[#151817] border-t sm:border border-[#343c39] rounded-t-[18px] sm:rounded-[18px] shadow-[0_20px_50px_rgba(0,0,0,0.75)] overflow-hidden max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 pt-5 pb-3 border-b border-[#1E1E22]">
+        <div className="flex items-center justify-between px-5 sm:px-6 pt-5 pb-3.5 border-b border-[#2c3230]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <div className="w-8 h-8 rounded-[10px] bg-[#14352a] border border-[#45896a] flex items-center justify-center text-[#58e6a9]">
               <KeyRound className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-semibold text-white tracking-tight">Stored API Keys</h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-neutral-800 text-neutral-300 border border-neutral-700">
+                <h2 className="text-base sm:text-lg font-semibold text-[#f2f4f1] tracking-tight">Stored API Keys</h2>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#1f2322] text-[#a2aba6] border border-[#343c39] tabular-nums">
                   {storedKeys.length} Saved
                 </span>
               </div>
-              <p className="text-xs text-neutral-400 mt-0.5">
+              <p className="text-xs text-[#a2aba6] mt-0.5">
                 Saved in your browser storage for instant 1-click connection.
               </p>
             </div>
@@ -275,17 +275,17 @@ export const StoredKeysModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAddingNew(!isAddingNew)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl text-xs transition-colors shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#14352a] hover:bg-[#1a4436] text-[#f2f4f1] border border-[#45896a] font-semibold rounded-[10px] text-xs transition-colors cursor-pointer"
               title="Add API Key to Vault"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 text-[#58e6a9]" />
               <span>{isAddingNew ? 'Close Form' : 'Add Key'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setKeyVaultOpen(false)}
-              className="p-1.5 text-neutral-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+              className="p-1.5 text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1d2321] rounded-lg transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -293,28 +293,28 @@ export const StoredKeysModal: React.FC = () => {
         </div>
 
         {/* Sub-bar: Search, Filter Tabs & Utility Actions */}
-        <div className="px-5 sm:px-6 py-2.5 bg-[#141417] border-b border-[#1E1E22] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-5 sm:px-6 py-2.5 bg-[#101211] border-b border-[#2c3230] flex flex-wrap items-center justify-between gap-2.5">
           {/* Search */}
           <div className="relative flex-1 min-w-[180px]">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#7b8580]" />
             <input
               type="text"
               placeholder="Search stored keys..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1 bg-[#0D0D0F] border border-[#26262B] rounded-lg text-xs text-neutral-200 placeholder-neutral-500 focus:outline-hidden focus:border-emerald-500/50"
+              className="w-full pl-8 pr-3 py-1.5 bg-[#151817] border border-[#2f3533] rounded-[9px] text-xs text-[#f2f4f1] placeholder-[#7b8580] focus:outline-hidden focus:border-[#45896a]"
             />
           </div>
 
           {/* Filter Pills */}
-          <div className="flex items-center gap-1 bg-[#0D0D0F] p-0.5 border border-[#26262B] rounded-lg text-[11px]">
+          <div className="flex items-center gap-1 bg-[#151817] p-0.5 border border-[#2f3533] rounded-[9px] text-[11px] tabular-nums">
             <button
               type="button"
               onClick={() => setActiveFilter('all')}
-              className={`px-2 py-0.5 rounded-md transition-colors ${
+              className={`px-2 py-0.5 rounded-[7px] transition-colors cursor-pointer ${
                 activeFilter === 'all'
-                  ? 'bg-neutral-800 text-white font-medium'
-                  : 'text-neutral-400 hover:text-neutral-200'
+                  ? 'bg-[#204534] text-[#f2f4f1] font-medium'
+                  : 'text-[#a2aba6] hover:text-[#f2f4f1]'
               }`}
             >
               All ({storedKeys.length})
@@ -322,10 +322,10 @@ export const StoredKeysModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveFilter('localStorage')}
-              className={`px-2 py-0.5 rounded-md transition-colors ${
+              className={`px-2 py-0.5 rounded-[7px] transition-colors cursor-pointer ${
                 activeFilter === 'localStorage'
-                  ? 'bg-neutral-800 text-emerald-400 font-medium'
-                  : 'text-neutral-400 hover:text-neutral-200'
+                  ? 'bg-[#204534] text-[#58e6a9] font-medium'
+                  : 'text-[#a2aba6] hover:text-[#f2f4f1]'
               }`}
               title="Persistent across browser restarts"
             >
@@ -334,10 +334,10 @@ export const StoredKeysModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveFilter('sessionStorage')}
-              className={`px-2 py-0.5 rounded-md transition-colors ${
+              className={`px-2 py-0.5 rounded-[7px] transition-colors cursor-pointer ${
                 activeFilter === 'sessionStorage'
-                  ? 'bg-neutral-800 text-sky-400 font-medium'
-                  : 'text-neutral-400 hover:text-neutral-200'
+                  ? 'bg-[#282218] text-[#e8bc5d] font-medium'
+                  : 'text-[#a2aba6] hover:text-[#f2f4f1]'
               }`}
               title="Temporary for this tab session only"
             >
@@ -351,7 +351,7 @@ export const StoredKeysModal: React.FC = () => {
               type="button"
               onClick={handleExport}
               disabled={storedKeys.length === 0}
-              className="p-1.5 text-neutral-400 hover:text-neutral-200 hover:bg-white/5 rounded-lg transition-colors disabled:opacity-30"
+              className="p-1.5 text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1d2321] rounded-lg transition-colors disabled:opacity-30 cursor-pointer"
               title="Export backup JSON"
             >
               <Download className="w-3.5 h-3.5" />
@@ -359,7 +359,7 @@ export const StoredKeysModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsImportModalOpen(true)}
-              className="p-1.5 text-neutral-400 hover:text-neutral-200 hover:bg-white/5 rounded-lg transition-colors"
+              className="p-1.5 text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1d2321] rounded-lg transition-colors cursor-pointer"
               title="Import keys from JSON"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -368,7 +368,7 @@ export const StoredKeysModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="p-1.5 text-neutral-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                className="p-1.5 text-[#7b8580] hover:text-[#f29ca3] hover:bg-[#241315] rounded-lg transition-colors cursor-pointer"
                 title="Clear all stored keys"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -381,18 +381,18 @@ export const StoredKeysModal: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 flex flex-col gap-4" style={{ scrollbarWidth: 'thin' }}>
           {/* Add Key Inline Form Drawer */}
           {isAddingNew && (
-            <div className="p-4 bg-[#161619] border border-emerald-500/30 rounded-xl flex flex-col gap-3 animate-fade-in shadow-lg shadow-black/40">
+            <div className="p-4 bg-[#101211] border border-[#45896a] rounded-[12px] flex flex-col gap-3 animate-fade-in shadow-lg shadow-black/40">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-xs font-semibold text-[#f2f4f1] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#58e6a9]" />
                   <span>Store New API Key</span>
                 </span>
-                <span className="text-[11px] text-neutral-400">Auto-detects AI provider</span>
+                <span className="text-[11px] text-[#a2aba6]">Auto-detects AI provider</span>
               </div>
 
               {/* Key Input */}
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] font-medium text-neutral-300">API Key String</label>
+                <label className="text-[11px] font-medium text-[#a2aba6]">API Key String</label>
                 <input
                   type="password"
                   value={newKeyInput}
@@ -401,13 +401,13 @@ export const StoredKeysModal: React.FC = () => {
                     setAddError(null);
                   }}
                   placeholder="Paste your API key (e.g. sk-..., gsk_..., nvapi-...)"
-                  className="w-full px-3 py-2 bg-[#0D0D0F] border border-[#2B2B32] rounded-xl text-xs text-neutral-100 placeholder-neutral-500 font-mono focus:outline-hidden focus:border-emerald-500"
+                  className="w-full px-3 py-2 bg-[#151817] border border-[#2f3533] rounded-[9px] text-xs text-[#f2f4f1] placeholder-[#7b8580] font-mono focus:outline-hidden focus:border-[#45896a]"
                 />
               </div>
 
               {/* Detected Provider Badge */}
               {detectedNewProvider && (
-                <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg">
+                <div className="flex items-center gap-2 text-xs text-[#58e6a9] bg-[#14352a] border border-[#45896a] px-3 py-1.5 rounded-lg">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     Detected Provider: <strong>{detectedNewProvider.name}</strong>
@@ -418,22 +418,22 @@ export const StoredKeysModal: React.FC = () => {
               {/* Nickname & Storage Target */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-medium text-neutral-300">Label / Nickname (Optional)</label>
+                  <label className="text-[11px] font-medium text-[#a2aba6]">Label / Nickname (Optional)</label>
                   <input
                     type="text"
                     value={newNameInput}
                     onChange={(e) => setNewNameInput(e.target.value)}
                     placeholder={detectedNewProvider ? `${detectedNewProvider.name} Key` : 'e.g. Work Claude, Personal Groq'}
-                    className="w-full px-3 py-1.5 bg-[#0D0D0F] border border-[#2B2B32] rounded-xl text-xs text-neutral-200 placeholder-neutral-500 focus:outline-hidden focus:border-emerald-500"
+                    className="w-full px-3 py-1.5 bg-[#151817] border border-[#2f3533] rounded-[9px] text-xs text-[#f2f4f1] placeholder-[#7b8580] focus:outline-hidden focus:border-[#45896a]"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-medium text-neutral-300">Storage Target</label>
+                  <label className="text-[11px] font-medium text-[#a2aba6]">Storage Target</label>
                   <select
                     value={newStorageTarget}
                     onChange={(e) => setNewStorageTarget(e.target.value as StorageTarget)}
-                    className="w-full px-3 py-1.5 bg-[#0D0D0F] border border-[#2B2B32] rounded-xl text-xs text-neutral-200 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+                    className="w-full px-3 py-1.5 bg-[#151817] border border-[#2f3533] rounded-[9px] text-xs text-[#f2f4f1] focus:outline-hidden focus:border-[#45896a] cursor-pointer"
                   >
                     <option value="localStorage">Local Storage (Persistent)</option>
                     <option value="sessionStorage">Session Storage (Current Tab Only)</option>
@@ -441,14 +441,14 @@ export const StoredKeysModal: React.FC = () => {
                 </div>
               </div>
 
-              {addError && <p className="text-xs text-red-400">{addError}</p>}
+              {addError && <p className="text-xs text-[#f29ca3]">{addError}</p>}
 
               {/* Action Buttons */}
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsAddingNew(false)}
-                  className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-xl text-xs transition-colors"
+                  className="px-3 py-1.5 bg-[#151918] hover:bg-[#1d2321] border border-[#363e3b] text-[#a2aba6] hover:text-[#f2f4f1] rounded-[10px] text-xs transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -456,7 +456,7 @@ export const StoredKeysModal: React.FC = () => {
                   type="button"
                   onClick={() => handleSaveNewKey(false)}
                   disabled={!newKeyInput.trim()}
-                  className="px-3 py-1.5 bg-[#222228] hover:bg-[#2C2C34] text-neutral-200 border border-[#353540] rounded-xl text-xs transition-colors disabled:opacity-40"
+                  className="px-3 py-1.5 bg-[#151918] hover:bg-[#1d2321] text-[#f2f4f1] border border-[#363e3b] rounded-[10px] text-xs transition-colors disabled:opacity-40 cursor-pointer"
                 >
                   Save to Vault
                 </button>
@@ -464,9 +464,9 @@ export const StoredKeysModal: React.FC = () => {
                   type="button"
                   onClick={() => handleSaveNewKey(true)}
                   disabled={!newKeyInput.trim()}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl text-xs transition-colors disabled:opacity-40 shadow-sm"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#14352a] hover:bg-[#1a4436] text-[#f2f4f1] border border-[#45896a] font-semibold rounded-[10px] text-xs transition-colors disabled:opacity-40 cursor-pointer"
                 >
-                  <Zap className="w-3.5 h-3.5 fill-current" />
+                  <Zap className="w-3.5 h-3.5 text-[#58e6a9]" />
                   <span>Save & Connect Right Away</span>
                 </button>
               </div>
@@ -476,11 +476,11 @@ export const StoredKeysModal: React.FC = () => {
           {/* Stored Keys List */}
           {filteredKeys.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-500 mb-3">
+              <div className="w-12 h-12 rounded-[14px] bg-[#101211] border border-[#2f3533] flex items-center justify-center text-[#7b8580] mb-3">
                 <Database className="w-6 h-6" />
               </div>
-              <h3 className="text-sm font-semibold text-neutral-200">No Stored API Keys Found</h3>
-              <p className="text-xs text-neutral-400 max-w-sm mt-1 mb-4">
+              <h3 className="text-sm font-semibold text-[#f2f4f1]">No Stored API Keys Found</h3>
+              <p className="text-xs text-[#a2aba6] max-w-sm mt-1 mb-4">
                 {searchQuery
                   ? 'No keys match your search criteria. Try a different query.'
                   : 'Add your AI API keys to browser storage once and connect to them right away with a single click anytime.'}
@@ -489,9 +489,9 @@ export const StoredKeysModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddingNew(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl text-xs transition-colors shadow-md shadow-emerald-950"
+                  className="flex items-center gap-1.5 px-4 py-2 bg-[#14352a] hover:bg-[#1a4436] text-[#f2f4f1] border border-[#45896a] font-semibold rounded-[10px] text-xs transition-colors cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-4 h-4 text-[#58e6a9]" />
                   <span>Store Your First API Key</span>
                 </button>
               )}
@@ -511,10 +511,10 @@ export const StoredKeysModal: React.FC = () => {
                 return (
                   <div
                     key={keyItem.id}
-                    className={`group relative p-3.5 rounded-xl border transition-all ${
+                    className={`group relative p-3.5 rounded-[12px] border transition-all ${
                       isCurrentlyActive
-                        ? 'bg-[#151B17] border-emerald-500/40 shadow-sm shadow-emerald-950/20'
-                        : 'bg-[#141417] hover:bg-[#18181C] border-[#25252B] hover:border-[#33333C]'
+                        ? 'bg-[#141a17] border-[#45896a]'
+                        : 'bg-[#101211] hover:bg-[#161a18] border-[#2c3230] hover:border-[#3d4642]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -529,26 +529,26 @@ export const StoredKeysModal: React.FC = () => {
                                 value={editingName}
                                 onChange={(e) => setEditingName(e.target.value)}
                                 autoFocus
-                                className="px-2 py-0.5 bg-[#0D0D0F] border border-emerald-500 rounded text-xs text-white"
+                                className="px-2 py-0.5 bg-[#151817] border border-[#45896a] rounded text-xs text-[#f2f4f1]"
                               />
                               <button
                                 type="button"
                                 onClick={() => handleSaveEditName(keyItem.id)}
-                                className="text-xs text-emerald-400 hover:text-emerald-300 font-medium"
+                                className="text-xs text-[#58e6a9] hover:underline font-medium cursor-pointer"
                               >
                                 Save
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingId(null)}
-                                className="text-xs text-neutral-400 hover:text-neutral-200"
+                                className="text-xs text-[#a2aba6] hover:text-[#f2f4f1] cursor-pointer"
                               >
                                 Cancel
                               </button>
                             </div>
                           ) : (
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs sm:text-sm font-semibold text-neutral-100 truncate">
+                              <span className="text-xs sm:text-sm font-semibold text-[#f2f4f1] truncate">
                                 {keyItem.name}
                               </span>
                               <button
@@ -557,7 +557,7 @@ export const StoredKeysModal: React.FC = () => {
                                   setEditingId(keyItem.id);
                                   setEditingName(keyItem.name);
                                 }}
-                                className="opacity-0 group-hover:opacity-100 p-0.5 text-neutral-500 hover:text-neutral-300 transition-opacity"
+                                className="opacity-0 group-hover:opacity-100 p-0.5 text-[#7b8580] hover:text-[#f2f4f1] transition-opacity cursor-pointer"
                                 title="Rename key"
                               >
                                 <Edit2 className="w-3 h-3" />
@@ -566,16 +566,16 @@ export const StoredKeysModal: React.FC = () => {
                           )}
 
                           {/* Provider Badge */}
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1F1F24] text-neutral-300 border border-[#2D2D35]">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#181c1a] text-[#a2aba6] border border-[#2f3533]">
                             {keyItem.providerName}
                           </span>
 
                           {/* Storage Target Badge */}
                           <span
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${
                               keyItem.storageTarget === 'localStorage'
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                : 'bg-sky-500/10 text-sky-400 border border-sky-500/20'
+                                ? 'bg-[#14352a]/70 text-[#58e6a9] border-[#45896a]/60'
+                                : 'bg-[#282218]/70 text-[#e8bc5d] border-[#8d723f]/60'
                             }`}
                             title={
                               keyItem.storageTarget === 'localStorage'
@@ -589,7 +589,7 @@ export const StoredKeysModal: React.FC = () => {
 
                           {/* Currently Active Badge */}
                           {isCurrentlyActive && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-black animate-pulse">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#14352a] text-[#58e6a9] border border-[#45896a]">
                               <Check className="w-2.5 h-2.5 stroke-[3]" />
                               <span>Active Connected</span>
                             </span>
@@ -597,15 +597,15 @@ export const StoredKeysModal: React.FC = () => {
                         </div>
 
                         {/* Masked Key Display with Reveal & Copy */}
-                        <div className="flex items-center gap-2 mt-1.5 font-mono text-xs text-neutral-400">
-                          <span className="bg-[#0A0A0C] px-2 py-1 rounded border border-[#222228] text-[11px] text-neutral-300 tracking-wider">
+                        <div className="flex items-center gap-2 mt-1.5 font-mono text-xs text-[#a2aba6]">
+                          <span className="bg-[#151817] px-2 py-1 rounded border border-[#2c3230] text-[11px] text-[#f2f4f1] tracking-wider">
                             {isRevealed ? keyItem.apiKey : keyItem.maskedKey}
                           </span>
 
                           <button
                             type="button"
                             onClick={() => toggleRevealKey(keyItem.id)}
-                            className="p-1 text-neutral-500 hover:text-neutral-200 transition-colors"
+                            className="p-1 text-[#7b8580] hover:text-[#f2f4f1] transition-colors cursor-pointer"
                             title={isRevealed ? 'Hide API key' : 'Reveal API key'}
                           >
                             {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -614,11 +614,11 @@ export const StoredKeysModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleCopyKey(keyItem.id, keyItem.apiKey)}
-                            className="p-1 text-neutral-500 hover:text-neutral-200 transition-colors relative"
+                            className="p-1 text-[#7b8580] hover:text-[#f2f4f1] transition-colors relative cursor-pointer"
                             title="Copy full key"
                           >
                             {copiedId === keyItem.id ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-[#58e6a9]" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
@@ -626,13 +626,13 @@ export const StoredKeysModal: React.FC = () => {
 
                           {/* Validation Status / Latency */}
                           {keyItem.lastStatus === 'valid' && (
-                            <span className="text-[10px] text-emerald-400/90 flex items-center gap-1">
-                              <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                            <span className="text-[10px] text-[#58e6a9] flex items-center gap-1 tabular-nums">
+                              <ShieldCheck className="w-3 h-3 text-[#58e6a9]" />
                               <span>Valid {keyItem.lastLatencyMs ? `(${keyItem.lastLatencyMs}ms)` : ''}</span>
                             </span>
                           )}
                           {keyItem.lastStatus === 'invalid' && (
-                            <span className="text-[10px] text-red-400 flex items-center gap-1">
+                            <span className="text-[10px] text-[#f29ca3] flex items-center gap-1">
                               <AlertCircle className="w-3 h-3" />
                               <span>Invalid or Rejected</span>
                             </span>
@@ -647,11 +647,11 @@ export const StoredKeysModal: React.FC = () => {
                           type="button"
                           onClick={() => handleTestKey(keyItem)}
                           disabled={isTesting || isConnecting}
-                          className="px-2.5 py-1.5 bg-[#1C1C20] hover:bg-[#25252B] text-neutral-300 border border-[#2C2C33] rounded-xl text-xs font-medium transition-colors disabled:opacity-40"
+                          className="px-2.5 py-1.5 bg-[#151918] hover:bg-[#1d2321] text-[#f2f4f1] border border-[#363e3b] rounded-[10px] text-xs font-medium transition-colors disabled:opacity-40 cursor-pointer"
                           title="Test key validity with provider"
                         >
                           {isTesting ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#58e6a9]" />
                           ) : (
                             <span>Test</span>
                           )}
@@ -662,21 +662,21 @@ export const StoredKeysModal: React.FC = () => {
                           type="button"
                           onClick={() => handleConnect(keyItem)}
                           disabled={isConnecting || isTesting}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-semibold transition-all border cursor-pointer ${
                             isCurrentlyActive
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30'
-                              : 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-sm shadow-emerald-950'
+                              ? 'bg-[#18382b] text-[#58e6a9] border-[#45896a] hover:bg-[#204534]'
+                              : 'bg-[#14352a] hover:bg-[#1a4436] text-[#f2f4f1] border-[#45896a]'
                           } disabled:opacity-50`}
                           title="Connect to this provider right away"
                         >
                           {isConnecting ? (
                             <>
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#58e6a9]" />
                               <span>Connecting...</span>
                             </>
                           ) : (
                             <>
-                              <Zap className="w-3 h-3 fill-current" />
+                              <Zap className="w-3 h-3 text-[#58e6a9]" />
                               <span>{isCurrentlyActive ? 'Reconnect' : 'Connect'}</span>
                             </>
                           )}
@@ -686,7 +686,7 @@ export const StoredKeysModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleDelete(keyItem.id, keyItem.name)}
-                          className="p-1.5 text-neutral-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors ml-0.5"
+                          className="p-1.5 text-[#7b8580] hover:text-[#f29ca3] hover:bg-[#241315] rounded-lg transition-colors ml-0.5 cursor-pointer"
                           title="Delete from storage"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -701,16 +701,16 @@ export const StoredKeysModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-5 sm:px-6 py-3 border-t border-[#1E1E22] bg-[#0E0E10] flex items-center justify-between text-xs text-neutral-400">
+        <div className="px-5 sm:px-6 py-3 border-t border-[#2c3230] bg-[#101211] flex items-center justify-between text-xs text-[#a2aba6]">
           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#58e6a9]" />
             <span>Client-side only. Keys never leave your browser.</span>
           </div>
 
           <button
             type="button"
             onClick={() => setKeyVaultOpen(false)}
-            className="px-3 py-1 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded-lg transition-colors"
+            className="px-3 py-1 bg-[#151918] hover:bg-[#1d2321] border border-[#363e3b] text-[#f2f4f1] rounded-lg transition-colors cursor-pointer"
           >
             Done
           </button>
@@ -718,19 +718,19 @@ export const StoredKeysModal: React.FC = () => {
 
         {/* Import JSON Sub-modal */}
         {isImportModalOpen && (
-          <div className="absolute inset-0 z-20 bg-black/90 p-5 flex flex-col justify-between">
+          <div className="absolute inset-0 z-20 bg-[#111312]/95 p-5 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between pb-3 border-b border-[#25252B]">
-                <h3 className="text-sm font-semibold text-white">Import API Keys Backup</h3>
+              <div className="flex items-center justify-between pb-3 border-b border-[#2c3230]">
+                <h3 className="text-sm font-semibold text-[#f2f4f1]">Import API Keys Backup</h3>
                 <button
                   type="button"
                   onClick={() => setIsImportModalOpen(false)}
-                  className="p-1 text-neutral-400 hover:text-white"
+                  className="p-1 text-[#a2aba6] hover:text-[#f2f4f1] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs text-neutral-400 mt-2">
+              <p className="text-xs text-[#a2aba6] mt-2">
                 Paste the exported JSON content below to restore your keys into browser storage:
               </p>
               <textarea
@@ -738,16 +738,16 @@ export const StoredKeysModal: React.FC = () => {
                 onChange={(e) => setImportJsonText(e.target.value)}
                 rows={8}
                 placeholder="Paste backup JSON here..."
-                className="w-full mt-3 p-3 bg-[#0D0D0F] border border-[#2B2B32] rounded-xl text-xs font-mono text-neutral-200 placeholder-neutral-600 focus:outline-hidden focus:border-emerald-500"
+                className="w-full mt-3 p-3 bg-[#101211] border border-[#2f3533] rounded-[11px] text-xs font-mono text-[#f2f4f1] placeholder-[#7b8580] focus:outline-hidden focus:border-[#45896a]"
               />
-              {importStatus && <p className="text-xs text-emerald-400 mt-2">{importStatus}</p>}
+              {importStatus && <p className="text-xs text-[#58e6a9] mt-2">{importStatus}</p>}
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#25252B]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#2c3230]">
               <button
                 type="button"
                 onClick={() => setIsImportModalOpen(false)}
-                className="px-3 py-1.5 bg-neutral-800 text-neutral-300 rounded-xl text-xs"
+                className="px-3 py-1.5 bg-[#151918] border border-[#363e3b] text-[#a2aba6] hover:text-[#f2f4f1] rounded-[10px] text-xs cursor-pointer"
               >
                 Cancel
               </button>
@@ -755,7 +755,7 @@ export const StoredKeysModal: React.FC = () => {
                 type="button"
                 onClick={handleImport}
                 disabled={!importJsonText.trim()}
-                className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl text-xs transition-colors disabled:opacity-40"
+                className="px-4 py-1.5 bg-[#14352a] hover:bg-[#1a4436] border border-[#45896a] text-[#f2f4f1] font-semibold rounded-[10px] text-xs transition-colors disabled:opacity-40 cursor-pointer"
               >
                 Restore Keys
               </button>

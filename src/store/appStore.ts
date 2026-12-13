@@ -85,10 +85,17 @@ interface AppState {
   isDualGenerating: boolean;
   dualAbortController: AbortController | null;
 
-  // Auto Chat Session
+  // Auto Chat Session & Dual Conversation Settings
   autoChatState: 'idle' | 'running' | 'paused' | 'stopped';
   autoChatTurnLimit: number;
   autoChatCurrentTurn: number;
+  dualInteractionMode: 'conversation' | 'compare' | 'pipeline';
+  dualStartingModel: 'A' | 'B';
+  dualResponseDelayMs: number;
+  dualShareContext: boolean;
+  dualStopOnError: boolean;
+  dualManualApproval: boolean;
+  dualAwaitingApproval: boolean;
   
   // UI States
   activeChatTab: 'chat' | 'dual';
@@ -97,6 +104,7 @@ interface AppState {
   isModelSelectorOpen: boolean;
   isDeveloperModeOpen: boolean;
   isAboutModalOpen: boolean;
+  isDualShortcutsOpen: boolean;
   notification: string | null;
   
   // Developer Inspector
@@ -127,6 +135,7 @@ interface AppState {
   setModelSelectorOpen: (open: boolean) => void;
   setDeveloperModeOpen: (open: boolean) => void;
   setAboutModalOpen: (open: boolean) => void;
+  setDualShortcutsOpen: (open: boolean) => void;
   previewFile: GeneratedFile | null;
   setPreviewFile: (file: GeneratedFile | null) => void;
   showNotification: (msg: string) => void;
@@ -161,6 +170,14 @@ interface AppState {
   setAutoChatState: (state: 'idle' | 'running' | 'paused' | 'stopped') => void;
   setAutoChatTurnLimit: (limit: number) => void;
   setAutoChatCurrentTurn: (turn: number) => void;
+  setDualInteractionMode: (mode: 'conversation' | 'compare' | 'pipeline') => void;
+  setDualStartingModel: (model: 'A' | 'B') => void;
+  setDualResponseDelayMs: (delayMs: number) => void;
+  setDualShareContext: (share: boolean) => void;
+  setDualStopOnError: (stop: boolean) => void;
+  setDualManualApproval: (manual: boolean) => void;
+  setDualAwaitingApproval: (awaiting: boolean) => void;
+  resetDualSettings: () => void;
   addDualUserMessage: (content: string, target: 'ai1' | 'ai2' | 'both', attachments?: MessageAttachment[]) => string;
   addDualSlotPlaceholder: (role: 'ai1' | 'ai2', senderName?: string, modelName?: string, providerName?: string) => string;
   updateDualMessage: (id: string, update: Partial<DualChatMessage>) => void;
@@ -219,6 +236,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   autoChatState: 'idle',
   autoChatTurnLimit: 10,
   autoChatCurrentTurn: 0,
+  dualInteractionMode: 'conversation',
+  dualStartingModel: 'A',
+  dualResponseDelayMs: 1000,
+  dualShareContext: true,
+  dualStopOnError: true,
+  dualManualApproval: false,
+  dualAwaitingApproval: false,
   
   activeChatTab: (typeof window !== 'undefined' && window.location.pathname.startsWith('/dual')) ? 'dual' : 'chat',
   setActiveChatTab: (activeChatTab) => {
@@ -228,7 +252,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         window.history.pushState(null, '', targetPath);
       }
     }
-    set({ activeChatTab });
+    set({ activeChatTab, isDualShortcutsOpen: false });
   },
   storedKeys: ApiKeyStorage.getAll(),
   isKeyVaultOpen: false,
@@ -236,6 +260,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   isModelSelectorOpen: false,
   isDeveloperModeOpen: false,
   isAboutModalOpen: false,
+  isDualShortcutsOpen: false,
   previewFile: null,
   notification: null,
   
@@ -466,6 +491,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setModelSelectorOpen: (isModelSelectorOpen) => set({ isModelSelectorOpen }),
   setDeveloperModeOpen: (isDeveloperModeOpen) => set({ isDeveloperModeOpen }),
   setAboutModalOpen: (isAboutModalOpen) => set({ isAboutModalOpen }),
+  setDualShortcutsOpen: (isDualShortcutsOpen) => set({ isDualShortcutsOpen }),
   setPreviewFile: (previewFile) => set({ previewFile }),
   
   showNotification: (msg) => {
@@ -608,6 +634,24 @@ export const useAppStore = create<AppState>((set, get) => ({
   setAutoChatState: (autoChatState) => set({ autoChatState }),
   setAutoChatTurnLimit: (autoChatTurnLimit) => set({ autoChatTurnLimit }),
   setAutoChatCurrentTurn: (autoChatCurrentTurn) => set({ autoChatCurrentTurn }),
+  setDualInteractionMode: (dualInteractionMode) => set({ dualInteractionMode }),
+  setDualStartingModel: (dualStartingModel) => set({ dualStartingModel }),
+  setDualResponseDelayMs: (dualResponseDelayMs) => set({ dualResponseDelayMs }),
+  setDualShareContext: (dualShareContext) => set({ dualShareContext }),
+  setDualStopOnError: (dualStopOnError) => set({ dualStopOnError }),
+  setDualManualApproval: (dualManualApproval) => set({ dualManualApproval }),
+  setDualAwaitingApproval: (dualAwaitingApproval) => set({ dualAwaitingApproval }),
+  resetDualSettings: () => set({
+    dualStartingModel: 'A',
+    autoChatTurnLimit: 10,
+    dualResponseDelayMs: 1000,
+    dualSystemPromptA: '',
+    dualSystemPromptB: '',
+    dualShareContext: true,
+    dualStopOnError: true,
+    dualManualApproval: false,
+    dualAwaitingApproval: false,
+  }),
 
   addDualUserMessage: (content, target, attachments = []) => {
     const id = 'dual_user_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);

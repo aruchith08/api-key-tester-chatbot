@@ -7,23 +7,18 @@ interface ARHLogoProps {
 
 export const ARHLogo: React.FC<ARHLogoProps> = ({ className = '', size = 'md' }) => {
   const sizeClasses = {
-    xs: 'h-6 sm:h-7 w-auto',
-    sm: 'w-[110px] md:w-[130px]',
-    md: 'w-[130px] sm:w-[150px] md:w-[170px]',
-    lg: 'w-[150px] sm:w-[180px] md:w-[210px]',
+    xs: 'h-7 sm:h-[34px] w-auto',
+    sm: 'w-[96px] sm:w-[108px] md:w-[116px]',
+    md: 'w-[128px] sm:w-[152px] md:w-[172px]',
+    lg: 'w-[150px] sm:w-[180px] md:w-[205px]',
   };
 
   return (
     <div className={`relative flex items-center justify-center select-none ${className}`}>
-      {/* Extremely subtle ambient backlight behind the metallic badge */}
-      <div 
-        className="absolute -inset-4 bg-white/[0.02] rounded-full blur-2xl pointer-events-none"
-        aria-hidden="true"
-      />
       <img
-        src="/arh-logo.png"
+        src="/assets/figma/arh-logo.png"
         alt="ARH Logo"
-        className={`relative object-contain transition-transform duration-500 hover:scale-[1.02] ${sizeClasses[size]}`}
+        className={`relative object-contain transition-transform duration-300 hover:scale-[1.02] ${sizeClasses[size]}`}
         loading="eager"
         draggable={false}
       />

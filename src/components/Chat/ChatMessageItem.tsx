@@ -73,9 +73,9 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
   if (message.role === 'tool') {
     return (
       <div className="w-full max-w-3xl mx-auto py-1 px-3 sm:px-6">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#141417] border border-[#222226] text-[11px] text-neutral-400 font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span>⚡ Tool Result ({message.tool_call_id || 'call'}): Processed by sandbox</span>
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#151817] border border-[#2f3533] text-[11px] text-[#a2aba6] font-mono">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#58e6a9]"></span>
+          <span>Tool Result ({message.tool_call_id || 'call'}): Processed by sandbox</span>
         </div>
       </div>
     );
@@ -90,12 +90,12 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
           {message.attachments && message.attachments.length > 0 && (
             <div className="flex flex-wrap justify-end gap-2">
               {message.attachments.map((att, idx) => (
-                <div key={idx} className="rounded-xl overflow-hidden border border-[#27272D] bg-[#161619] p-1">
+                <div key={idx} className="rounded-xl overflow-hidden border border-[#2f3533] bg-[#151817] p-1">
                   {att.type === 'image' ? (
                     <img src={att.url} alt={att.name} className="max-w-[200px] max-h-[160px] object-cover rounded-lg" />
                   ) : (
-                    <div className="flex items-center gap-1.5 p-2 text-xs text-neutral-300">
-                      <FileText className="w-4 h-4 text-neutral-400" />
+                    <div className="flex items-center gap-1.5 p-2 text-xs text-[#f2f4f1]">
+                      <FileText className="w-4 h-4 text-[#a2aba6]" />
                       <span className="truncate max-w-[140px]">{att.name}</span>
                     </div>
                   )}
@@ -105,7 +105,7 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
           )}
 
           {/* User Text Bubble */}
-          <div className="bg-[#1E1E22] text-[#EDEDED] px-4 py-2.5 rounded-2xl rounded-tr-xs border border-[#2B2B32] text-sm sm:text-base leading-relaxed break-words shadow-sm">
+          <div className="bg-[#151817] text-[#f2f4f1] px-4 py-2.5 rounded-2xl rounded-tr-xs border border-[#343c39] text-sm sm:text-base leading-relaxed break-words shadow-sm">
             {message.content}
           </div>
         </div>
@@ -116,41 +116,41 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
         <div className="flex flex-col items-start w-full gap-2">
           {/* Error Message if any */}
           {message.error ? (
-            <div className="flex items-start gap-2.5 p-3.5 bg-red-950/20 border border-red-500/30 rounded-xl text-xs text-red-300 w-full">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-3.5 bg-[#241315] border border-[#7a343b] rounded-xl text-xs text-[#f29ca3] w-full">
+              <AlertCircle className="w-4 h-4 text-[#f29ca3] shrink-0 mt-0.5" />
               <div className="flex-1">
-                <div className="font-semibold text-red-400">Error Generating Response</div>
-                <div className="mt-0.5">{message.error}</div>
+                <div className="font-semibold text-[#f29ca3]">Error Generating Response</div>
+                <div className="mt-0.5 text-[#f2f4f1]/90">{message.error}</div>
 
                 {message.errorDiagnostic && (
-                  <div className="mt-2 pt-2 border-t border-red-500/20">
+                  <div className="mt-2 pt-2 border-t border-[#7a343b]/60">
                     <button
                       type="button"
                       onClick={() => setShowDiagnostics(!showDiagnostics)}
-                      className="inline-flex items-center gap-1 text-[11px] text-red-300 hover:text-red-200 font-mono transition-colors"
+                      className="inline-flex items-center gap-1 text-[11px] text-[#f29ca3] hover:text-[#f2f4f1] font-mono transition-colors cursor-pointer"
                     >
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showDiagnostics ? 'rotate-180' : ''}`} />
                       <span>Diagnostics ({message.errorDiagnostic.provider || 'Provider'}{message.errorDiagnostic.statusCode ? ` · HTTP ${message.errorDiagnostic.statusCode}` : ''})</span>
                     </button>
                     {showDiagnostics && (
-                      <div className="mt-2 p-2.5 rounded-lg bg-black/40 border border-red-900/30 text-[11px] font-mono text-neutral-300 space-y-1 overflow-x-auto">
+                      <div className="mt-2 p-2.5 rounded-lg bg-[#101211] border border-[#7a343b]/50 text-[11px] font-mono text-[#a2aba6] space-y-1 overflow-x-auto tabular-nums">
                         {message.errorDiagnostic.provider && (
-                          <div><span className="text-neutral-500">Provider:</span> <span className="text-neutral-200">{message.errorDiagnostic.provider}</span></div>
+                          <div><span className="text-[#7b8580]">Provider:</span> <span className="text-[#f2f4f1]">{message.errorDiagnostic.provider}</span></div>
                         )}
                         {message.errorDiagnostic.model && (
-                          <div><span className="text-neutral-500">Model:</span> <span className="text-emerald-400">{message.errorDiagnostic.model}</span></div>
+                          <div><span className="text-[#7b8580]">Model:</span> <span className="text-[#58e6a9]">{message.errorDiagnostic.model}</span></div>
                         )}
                         {message.errorDiagnostic.statusCode && (
-                          <div><span className="text-neutral-500">Status Code:</span> <span className="text-red-400">{message.errorDiagnostic.statusCode}</span></div>
+                          <div><span className="text-[#7b8580]">Status Code:</span> <span className="text-[#f29ca3]">{message.errorDiagnostic.statusCode}</span></div>
                         )}
                         {message.errorDiagnostic.code && (
-                          <div><span className="text-neutral-500">Error Code:</span> <span className="text-amber-400">{message.errorDiagnostic.code}</span></div>
+                          <div><span className="text-[#7b8580]">Error Code:</span> <span className="text-[#e8bc5d]">{message.errorDiagnostic.code}</span></div>
                         )}
                         {message.errorDiagnostic.requestId && (
-                          <div><span className="text-neutral-500">Request ID:</span> <span className="text-neutral-400">{message.errorDiagnostic.requestId}</span></div>
+                          <div><span className="text-[#7b8580]">Request ID:</span> <span className="text-[#a2aba6]">{message.errorDiagnostic.requestId}</span></div>
                         )}
                         {message.errorDiagnostic.providerMessage && message.errorDiagnostic.providerMessage !== message.error && (
-                          <div><span className="text-neutral-500">Provider Message:</span> <span className="text-neutral-300">{message.errorDiagnostic.providerMessage}</span></div>
+                          <div><span className="text-[#7b8580]">Provider Message:</span> <span className="text-[#f2f4f1]/90">{message.errorDiagnostic.providerMessage}</span></div>
                         )}
                       </div>
                     )}
@@ -162,7 +162,7 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
                     <button
                       type="button"
                       onClick={onRegenerate}
-                      className="px-2.5 py-1 bg-red-900/40 hover:bg-red-900/60 text-red-200 rounded-lg text-xs font-medium transition-colors"
+                      className="px-2.5 py-1 bg-[#3a1b1f] hover:bg-[#4a2328] border border-[#7a343b] text-[#f2f4f1] rounded-lg text-xs font-medium transition-colors cursor-pointer"
                     >
                       Retry Request
                     </button>
@@ -171,7 +171,7 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
                     <button
                       type="button"
                       onClick={() => setModelSelectorOpen(true)}
-                      className="px-2.5 py-1 bg-[#222226] hover:bg-[#2C2C32] border border-[#35353C] text-neutral-200 rounded-lg text-xs font-medium transition-colors"
+                      className="px-2.5 py-1 bg-[#151918] hover:bg-[#1d2321] border border-[#363e3b] text-[#f2f4f1] rounded-lg text-xs font-medium transition-colors cursor-pointer"
                     >
                       Switch Model
                     </button>
@@ -180,7 +180,7 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
               </div>
             </div>
           ) : (
-            <div className="relative group w-full text-neutral-200 text-sm sm:text-base leading-relaxed">
+            <div className="relative group w-full text-[#f2f4f1] text-sm sm:text-base leading-relaxed">
               {/* Separate Thinking Section */}
               <ThinkingBlock
                 thinking={thinking}
@@ -192,10 +192,10 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
               {message.tool_calls && message.tool_calls.length > 0 && (
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   {message.tool_calls.map((tc, idx) => (
-                    <span key={idx} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#18181D] border border-emerald-500/30 text-xs text-neutral-300 font-mono shadow-xs">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                      <span className="text-emerald-400 font-medium">⚡ {tc.function.name}</span>
-                      <span className="text-neutral-500 text-[10px]">tool</span>
+                    <span key={idx} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#151817] border border-[#45896a]/60 text-xs text-[#f2f4f1] font-mono shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#58e6a9]"></span>
+                      <span className="text-[#58e6a9] font-medium">{tc.function.name}</span>
+                      <span className="text-[#7b8580] text-[10px]">tool</span>
                     </span>
                   ))}
                 </div>
@@ -203,7 +203,7 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
 
               {/* Markdown Rendered Content */}
               {content ? (
-                <div className="prose prose-invert max-w-none prose-p:my-2 prose-pre:my-0 prose-pre:bg-transparent prose-pre:p-0 prose-headings:font-normal prose-headings:text-neutral-100 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-blockquote:border-l-neutral-700 prose-blockquote:text-neutral-400">
+                <div className="prose prose-invert max-w-none prose-p:my-2 prose-pre:my-0 prose-pre:bg-transparent prose-pre:p-0 prose-headings:font-normal prose-headings:text-[#f2f4f1] prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-blockquote:border-l-[#343c39] prose-blockquote:text-[#a2aba6]">
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
                     components={{
@@ -212,7 +212,7 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
                         const isInline = !match && !String(children).includes('\n');
                         if (isInline) {
                           return (
-                            <code className="bg-[#1C1C20] text-emerald-300 px-1.5 py-0.5 rounded text-[13px] font-mono" {...props}>
+                            <code className="bg-[#151817] border border-[#2f3533] text-[#58e6a9] px-1.5 py-0.5 rounded text-[13px] font-mono" {...props}>
                               {children}
                             </code>
                           );
@@ -232,7 +232,7 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
                             href={href} 
                             target="_blank" 
                             rel="noopener noreferrer" 
-                            className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2"
+                            className="text-[#58e6a9] hover:text-[#a9f3d3] underline underline-offset-2"
                           >
                             {children}
                           </a>
@@ -245,24 +245,24 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
 
                   {/* Streaming cursor pill */}
                   {message.isStreaming && !isThinking && (
-                    <span className="inline-block w-2 h-4 ml-1 bg-emerald-400 animate-pulse rounded-xs align-middle" />
+                    <span className="inline-block w-2 h-4 ml-1 bg-[#58e6a9] animate-pulse rounded-xs align-middle" />
                   )}
                 </div>
               ) : (
                 message.isStreaming && !thinking && (
-                  <span className="inline-block w-2 h-4 bg-emerald-400 animate-pulse rounded-xs align-middle" />
+                  <span className="inline-block w-2 h-4 bg-[#58e6a9] animate-pulse rounded-xs align-middle" />
                 )
               )}
 
               {/* Active Sandbox Execution Status Banner */}
               {message.execution?.status === 'running' && (
-                <div className="my-3 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300">
+                <div className="my-3 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#14352a] border border-[#45896a] text-xs text-[#f2f4f1]">
                   <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#58e6a9] opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#58e6a9]"></span>
                   </span>
                   <span className="font-medium font-mono">
-                    {message.execution.statusMessage || '⚡ Running code in sandbox...'}
+                    {message.execution.statusMessage || 'Running code in sandbox...'}
                   </span>
                 </div>
               )}
@@ -270,9 +270,9 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
               {/* Generated Artifacts / Downloadable Files */}
               {message.execution?.files && message.execution.files.length > 0 && (
                 <div className="my-3">
-                  <div className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <div className="text-[11px] font-semibold text-[#a2aba6] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                     <span>Generated Artifacts</span>
-                    <span className="text-emerald-400 font-mono">({message.execution.files.length})</span>
+                    <span className="text-[#58e6a9] font-mono tabular-nums">({message.execution.files.length})</span>
                   </div>
                   {message.execution.files.map((file, idx) => (
                     <ArtifactFileCard key={idx} file={file} />
@@ -287,17 +287,17 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
 
               {/* Message Footer Controls: Copy, Metrics */}
               {!message.isStreaming && (content || thinking) && (
-                <div className="flex items-center gap-3 mt-2 pt-1 text-xs text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-3 mt-2 pt-1 text-xs text-[#7b8580] opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="flex items-center gap-1 hover:text-neutral-300 transition-colors"
+                    className="flex items-center gap-1 hover:text-[#f2f4f1] transition-colors cursor-pointer"
                     title="Copy full message"
                   >
                     {copied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400">Copied</span>
+                        <Check className="w-3.5 h-3.5 text-[#58e6a9]" />
+                        <span className="text-[#58e6a9]">Copied</span>
                       </>
                     ) : (
                       <>
@@ -309,12 +309,12 @@ export const ChatMessageItem: React.FC<ChatMessageProps> = ({
 
                   {/* Latency & Token indicators */}
                   {message.metrics?.totalResponseTimeMs && (
-                    <span className="font-mono text-[11px] text-neutral-600">
+                    <span className="font-mono text-[11px] text-[#7b8580] tabular-nums">
                       {Math.round(message.metrics.totalResponseTimeMs)}ms
                     </span>
                   )}
                   {message.metrics?.totalTokens && (
-                    <span className="font-mono text-[11px] text-neutral-600">
+                    <span className="font-mono text-[11px] text-[#7b8580] tabular-nums">
                       {message.metrics.totalTokens} tokens
                     </span>
                   )}

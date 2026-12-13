@@ -124,20 +124,20 @@ export const CapabilityPanel: React.FC = () => {
   const statusPill = (status: CapabilityStatus) => {
     if (status === 'SUPPORTED') {
       return (
-        <span className="flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full font-medium">
+        <span className="flex items-center gap-1 text-[11px] text-[#58e6a9] bg-[#14352a] border border-[#45896a] px-2 py-0.5 rounded-full font-medium">
           <CheckCircle2 className="w-3 h-3" /> Supported
         </span>
       );
     }
     if (status === 'UNSUPPORTED') {
       return (
-        <span className="flex items-center gap-1 text-[11px] text-neutral-500 bg-[#1A1A1E] border border-neutral-800 px-2 py-0.5 rounded-full font-medium">
+        <span className="flex items-center gap-1 text-[11px] text-[#7b8580] bg-[#151817] border border-[#2c3230] px-2 py-0.5 rounded-full font-medium">
           <XCircle className="w-3 h-3" /> Unsupported
         </span>
       );
     }
     return (
-      <span className="flex items-center gap-1 text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full font-medium" title="Not explicitly verified in model metadata. Run runtime test below.">
+      <span className="flex items-center gap-1 text-[11px] text-[#e8bc5d] bg-[#282218] border border-[#8d723f] px-2 py-0.5 rounded-full font-medium" title="Not explicitly verified in model metadata. Run runtime test below.">
         <HelpCircle className="w-3 h-3" /> Unknown
       </span>
     );
@@ -147,57 +147,57 @@ export const CapabilityPanel: React.FC = () => {
     <div className="flex flex-col gap-4 text-xs">
       {/* Capability matrix */}
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between text-[11px] text-neutral-400 px-1 font-mono">
-          <span>Model: <span className="text-white">{getRuntimeModelId(selectedModel, 'default')}</span></span>
-          <span className="text-neutral-500">Provider: {selectedProvider?.name || 'None'}</span>
+        <div className="flex items-center justify-between text-[11px] text-[#a2aba6] px-1 font-mono">
+          <span>Model: <span className="text-[#f2f4f1]">{getRuntimeModelId(selectedModel, 'default')}</span></span>
+          <span className="text-[#7b8580]">Provider: {selectedProvider?.name || 'None'}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="flex items-center justify-between p-2.5 bg-[#141416] border border-[#232328] rounded-xl">
-            <span className="text-neutral-300 font-medium">Text Generation</span>
+          <div className="flex items-center justify-between p-2.5 bg-[#101211] border border-[#2c3230] rounded-xl">
+            <span className="text-[#f2f4f1] font-medium">Text Generation</span>
             {statusPill('SUPPORTED')}
           </div>
-          <div className="flex items-center justify-between p-2.5 bg-[#141416] border border-[#232328] rounded-xl">
-            <span className="text-neutral-300 font-medium">Streaming (SSE)</span>
+          <div className="flex items-center justify-between p-2.5 bg-[#101211] border border-[#2c3230] rounded-xl">
+            <span className="text-[#f2f4f1] font-medium">Streaming (SSE)</span>
             {statusPill(statusStreaming)}
           </div>
-          <div className="flex items-center justify-between p-2.5 bg-[#141416] border border-[#232328] rounded-xl">
-            <span className="text-neutral-300 font-medium">Vision / Multimodal</span>
+          <div className="flex items-center justify-between p-2.5 bg-[#101211] border border-[#2c3230] rounded-xl">
+            <span className="text-[#f2f4f1] font-medium">Vision / Multimodal</span>
             {statusPill(statusVision)}
           </div>
-          <div className="flex items-center justify-between p-2.5 bg-[#141416] border border-[#232328] rounded-xl">
-            <span className="text-neutral-300 font-medium">System Instructions</span>
+          <div className="flex items-center justify-between p-2.5 bg-[#101211] border border-[#2c3230] rounded-xl">
+            <span className="text-[#f2f4f1] font-medium">System Instructions</span>
             {statusPill('SUPPORTED')}
           </div>
-          <div className="flex items-center justify-between p-2.5 bg-[#141416] border border-[#232328] rounded-xl">
-            <span className="text-neutral-300 font-medium">Tool Calling / Functions</span>
+          <div className="flex items-center justify-between p-2.5 bg-[#101211] border border-[#2c3230] rounded-xl">
+            <span className="text-[#f2f4f1] font-medium">Tool Calling / Functions</span>
             {statusPill(statusTools)}
           </div>
-          <div className="flex items-center justify-between p-2.5 bg-[#141416] border border-[#232328] rounded-xl">
-            <span className="text-neutral-300 font-medium">Structured JSON Output</span>
+          <div className="flex items-center justify-between p-2.5 bg-[#101211] border border-[#2c3230] rounded-xl">
+            <span className="text-[#f2f4f1] font-medium">Structured JSON Output</span>
             {statusPill(statusJson)}
           </div>
         </div>
       </div>
 
       {/* Live Interactive Tests */}
-      <div className="flex flex-col gap-3 pt-3 border-t border-[#222226]">
-        <span className="text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
+      <div className="flex flex-col gap-3 pt-3 border-t border-[#2c3230]">
+        <span className="text-[#a2aba6] font-semibold uppercase tracking-wider text-[10px]">
           Live Runtime Capability Tests
         </span>
 
         {/* Structured JSON Test */}
-        <div className="p-3 bg-[#141417] border border-[#232328] rounded-xl flex flex-col gap-2">
-          <div className="flex items-center justify-between">
+        <div className="p-3 bg-[#101211] border border-[#2c3230] rounded-xl flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="font-medium text-white">Structured JSON Schema Test</div>
-              <div className="text-[11px] text-neutral-500">Prompts model with strict JSON schema (name, age, country)</div>
+              <div className="font-medium text-[#f2f4f1]">Structured JSON Schema Test</div>
+              <div className="text-[11px] text-[#7b8580]">Prompts model with strict JSON schema (name, age, country)</div>
             </div>
             <button
               type="button"
               onClick={runJsonTest}
               disabled={jsonTestResult.status === 'running' || !apiKey}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-medium transition-colors disabled:opacity-40"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#14352a] hover:bg-[#1a4436] text-[#58e6a9] border border-[#45896a] rounded-lg text-xs font-medium transition-colors disabled:opacity-40 cursor-pointer shrink-0"
             >
               {jsonTestResult.status === 'running' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -210,11 +210,13 @@ export const CapabilityPanel: React.FC = () => {
 
           {jsonTestResult.message && (
             <div className={`p-2 rounded-lg text-[11px] ${
-              jsonTestResult.status === 'success' ? 'bg-emerald-950/20 text-emerald-300 border border-emerald-500/20' : 'bg-red-950/20 text-red-300 border border-red-500/20'
+              jsonTestResult.status === 'success'
+                ? 'bg-[#14352a]/70 text-[#58e6a9] border border-[#45896a]'
+                : 'bg-[#241315] text-[#f29ca3] border border-[#7a343b]'
             }`}>
               <div className="font-medium">{jsonTestResult.message}</div>
               {jsonTestResult.output && (
-                <pre className="mt-1.5 p-2 bg-black/40 rounded overflow-x-auto text-neutral-300 font-mono text-[10px]">
+                <pre className="mt-1.5 p-2 bg-[#0b0d0c] rounded overflow-x-auto text-[#f2f4f1] font-mono text-[10px] border border-[#2c3230]">
                   {jsonTestResult.output}
                 </pre>
               )}
@@ -223,17 +225,17 @@ export const CapabilityPanel: React.FC = () => {
         </div>
 
         {/* Tool Calling Simulation Test */}
-        <div className="p-3 bg-[#141417] border border-[#232328] rounded-xl flex flex-col gap-2">
-          <div className="flex items-center justify-between">
+        <div className="p-3 bg-[#101211] border border-[#2c3230] rounded-xl flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="font-medium text-white">Tool / Function Calling Test</div>
-              <div className="text-[11px] text-neutral-500">Evaluates invocation compliance with `get_weather` schema</div>
+              <div className="font-medium text-[#f2f4f1]">Tool / Function Calling Test</div>
+              <div className="text-[11px] text-[#7b8580]">Evaluates invocation compliance with `get_weather` schema</div>
             </div>
             <button
               type="button"
               onClick={runToolTest}
               disabled={toolTestResult.status === 'running' || !apiKey}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-medium transition-colors disabled:opacity-40"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#282218] hover:bg-[#332b1e] text-[#e8bc5d] border border-[#8d723f] rounded-lg text-xs font-medium transition-colors disabled:opacity-40 cursor-pointer shrink-0"
             >
               {toolTestResult.status === 'running' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -246,11 +248,13 @@ export const CapabilityPanel: React.FC = () => {
 
           {toolTestResult.message && (
             <div className={`p-2 rounded-lg text-[11px] ${
-              toolTestResult.status === 'success' ? 'bg-emerald-950/20 text-emerald-300 border border-emerald-500/20' : 'bg-red-950/20 text-red-300 border border-red-500/20'
+              toolTestResult.status === 'success'
+                ? 'bg-[#14352a]/70 text-[#58e6a9] border border-[#45896a]'
+                : 'bg-[#241315] text-[#f29ca3] border border-[#7a343b]'
             }`}>
               <div className="font-medium">{toolTestResult.message}</div>
               {toolTestResult.output && (
-                <pre className="mt-1.5 p-2 bg-black/40 rounded overflow-x-auto text-neutral-300 font-mono text-[10px]">
+                <pre className="mt-1.5 p-2 bg-[#0b0d0c] rounded overflow-x-auto text-[#f2f4f1] font-mono text-[10px] border border-[#2c3230]">
                   {toolTestResult.output}
                 </pre>
               )}

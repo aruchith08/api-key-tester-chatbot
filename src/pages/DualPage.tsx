@@ -3,7 +3,7 @@ import { DualChatWorkspace } from '../components/DualChat/DualChatWorkspace';
 
 export const DualPage: React.FC = () => {
   return (
-    <div className="w-full min-h-screen bg-[#08080A]">
+    <div className="flex-1 flex flex-col w-full bg-[#111312]">
       <DualChatWorkspace />
     </div>
   );

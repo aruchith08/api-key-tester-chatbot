@@ -155,20 +155,20 @@ export const ModelSelector: React.FC = () => {
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b0d0c]/80 backdrop-blur-sm animate-fade-in"
       onClick={() => setModelSelectorOpen(false)}
     >
       <div 
-        className="relative w-full max-w-lg bg-[#121214] border border-[#27272C] rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden"
+        className="relative w-full max-w-lg bg-[#151817] border border-[#343c39] rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#202024]">
+        <div className="flex items-center justify-between pb-3 border-b border-[#2c3230]">
           <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-medium text-white">Select Model</h3>
+            <Zap className="w-4 h-4 text-[#58e6a9]" />
+            <h3 className="text-sm font-medium text-[#f2f4f1]">Select Model</h3>
             {selectedProvider && (
-              <span className="text-[11px] text-neutral-400 font-mono">
+              <span className="text-[11px] text-[#7b8580] font-mono">
                 ({selectedProvider.name})
               </span>
             )}
@@ -180,17 +180,17 @@ export const ModelSelector: React.FC = () => {
               type="button"
               onClick={handleRefreshModels}
               disabled={isRefreshing}
-              className="flex items-center gap-1 px-2.5 py-1 text-[11px] bg-[#18181C] hover:bg-[#222228] text-neutral-300 hover:text-white border border-[#2B2B30] rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1 text-[11px] bg-[#101211] hover:bg-[#1a1f1d] text-[#a2aba6] hover:text-[#f2f4f1] border border-[#2f3533] rounded-lg transition-colors cursor-pointer"
               title="Refresh models dynamically from API"
             >
-              <RefreshCw className={`w-3 h-3 text-emerald-400 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3 h-3 text-[#58e6a9] ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setModelSelectorOpen(false)}
-              className="p-1 text-neutral-400 hover:text-white rounded-lg hover:bg-white/5"
+              className="p-1 text-[#7b8580] hover:text-[#f2f4f1] rounded-lg hover:bg-[#1a1f1d] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -199,16 +199,16 @@ export const ModelSelector: React.FC = () => {
 
         {/* Category Tabs across all providers */}
         {categories.length > 1 && (
-          <div className="flex items-center gap-1 overflow-x-auto py-2 border-b border-[#1C1C20] no-scrollbar">
+          <div className="flex items-center gap-1 overflow-x-auto py-2 border-b border-[#2c3230] no-scrollbar">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                   activeCategory === cat.id
-                    ? 'bg-neutral-200 text-neutral-900 shadow-xs'
-                    : 'bg-[#18181C] text-neutral-400 hover:text-neutral-200 hover:bg-[#202026]'
+                    ? 'bg-[#204534] text-[#f2f4f1] border border-[#45896a] shadow-xs'
+                    : 'bg-[#101211] text-[#a2aba6] hover:text-[#f2f4f1] hover:bg-[#1a1f1d] border border-[#2c3230]'
                 }`}
               >
                 {cat.label}
@@ -219,14 +219,14 @@ export const ModelSelector: React.FC = () => {
 
         {/* Search */}
         <div className="my-2.5">
-          <div className="relative flex items-center w-full bg-[#17171A] border border-[#26262B] rounded-xl px-3 py-2 text-xs">
-            <Search className="w-3.5 h-3.5 text-neutral-500 mr-2 shrink-0" />
+          <div className="relative flex items-center w-full bg-[#101211] border border-[#2f3533] focus-within:border-[#45896a] rounded-xl px-3 py-2 text-xs transition-colors">
+            <Search className="w-3.5 h-3.5 text-[#7b8580] mr-2 shrink-0" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search available models..."
-              className="w-full bg-transparent text-neutral-200 placeholder-neutral-500 outline-none"
+              className="w-full bg-transparent text-[#f2f4f1] placeholder-[#7b8580] outline-none"
               autoFocus
             />
           </div>
@@ -245,10 +245,10 @@ export const ModelSelector: React.FC = () => {
                 key={m.id}
                 type="button"
                 onClick={() => handleSelect(m)}
-                className={`flex items-start justify-between p-3 rounded-xl text-left transition-all ${
+                className={`flex items-start justify-between p-3 rounded-xl text-left transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-neutral-200 text-neutral-900 font-medium'
-                    : 'bg-[#161619] hover:bg-[#1E1E22] text-neutral-200 border border-[#202024]'
+                    ? 'bg-[#204534]/70 border border-[#45896a] text-[#f2f4f1]'
+                    : 'bg-[#101211] hover:bg-[#1a1f1d] text-[#f2f4f1] border border-[#2c3230]'
                 }`}
               >
                 <div className="flex-1 mr-2 overflow-hidden">
@@ -256,39 +256,40 @@ export const ModelSelector: React.FC = () => {
                     <span className="font-semibold">{m.displayName || m.name || m.id}</span>
                     {m.publisher && (
                       <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
-                        isSelected ? 'bg-neutral-300 text-neutral-900 font-medium' : 'bg-[#222228] text-neutral-400'
+                        isSelected ? 'bg-[#14352a] text-[#58e6a9] border border-[#45896a]/50' : 'bg-[#151817] text-[#a2aba6] border border-[#2c3230]'
                       }`}>
                         {m.publisher}{m.parameterSize ? ` · ${m.parameterSize}` : ''}
                       </span>
                     )}
                     {m.contextWindow && (
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
-                        isSelected ? 'bg-neutral-300 text-neutral-800' : 'bg-[#222228] text-neutral-400'
+                      <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono tabular-nums ${
+                        isSelected ? 'bg-[#14352a] text-[#f2f4f1]' : 'bg-[#151817] text-[#a2aba6]'
                       }`}>
                         {Math.round(m.contextWindow / 1000)}k ctx
                       </span>
                     )}
                   </div>
 
-                  <div className={`text-[11px] font-mono truncate mt-0.5 ${isSelected ? 'text-neutral-700' : 'text-neutral-500'}`}>
+                  <div className={`text-[11px] font-mono truncate mt-0.5 ${isSelected ? 'text-[#a2aba6]' : 'text-[#7b8580]'}`}>
                     {m.id}
                   </div>
 
                   {/* Capability Chips & Free Endpoint Badge */}
                   <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                     {isFreeEndpoint && (
-                      <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
+                      <span className={`inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded font-medium border ${
                         isSelected 
-                          ? 'bg-emerald-600/20 text-emerald-900 border border-emerald-600/30' 
-                          : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                          ? 'bg-[#14352a] text-[#58e6a9] border-[#45896a]' 
+                          : 'bg-[#14352a]/70 text-[#58e6a9] border-[#45896a]/60'
                       }`}>
-                        🟢 Free Endpoint · Rate limited
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#58e6a9]" />
+                        <span>Free Endpoint · Rate limited</span>
                       </span>
                     )}
 
                     {isReasoning && (
-                      <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
-                        isSelected ? 'bg-purple-300 text-purple-900' : 'bg-purple-500/10 text-purple-300'
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 border ${
+                        isSelected ? 'bg-[#282218] text-[#e8bc5d] border-[#8d723f]' : 'bg-[#282218]/70 text-[#e8bc5d] border-[#8d723f]/60'
                       }`}>
                         <Brain className="w-2.5 h-2.5" />
                         <span>Reasoning</span>
@@ -296,8 +297,8 @@ export const ModelSelector: React.FC = () => {
                     )}
 
                     {isVision && (
-                      <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
-                        isSelected ? 'bg-sky-300 text-sky-900' : 'bg-sky-500/10 text-sky-300'
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 border ${
+                        isSelected ? 'bg-[#14352a] text-[#58e6a9] border-[#45896a]' : 'bg-[#14352a]/70 text-[#58e6a9] border-[#45896a]/60'
                       }`}>
                         <Eye className="w-2.5 h-2.5" />
                         <span>Vision</span>
@@ -305,8 +306,8 @@ export const ModelSelector: React.FC = () => {
                     )}
 
                     {m.supportsChat && !isVision && !isReasoning && (
-                      <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
-                        isSelected ? 'bg-neutral-300 text-neutral-800' : 'bg-white/5 text-neutral-400'
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded flex items-center gap-0.5 border ${
+                        isSelected ? 'bg-[#151817] text-[#f2f4f1] border-[#363e3b]' : 'bg-[#151817] text-[#a2aba6] border-[#2c3230]'
                       }`}>
                         <MessageSquare className="w-2.5 h-2.5" />
                         <span>Chat</span>
@@ -314,31 +315,31 @@ export const ModelSelector: React.FC = () => {
                     )}
 
                     {m.description && m.description.includes('availability not verified') && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#282218] text-[#e8bc5d] border border-[#8d723f]/70">
                         Unverified catalog
                       </span>
                     )}
                   </div>
                 </div>
-                {isSelected && <Check className="w-4 h-4 text-neutral-900 shrink-0 mt-0.5" />}
+                {isSelected && <Check className="w-4 h-4 text-[#58e6a9] shrink-0 mt-0.5" />}
               </button>
             );
           })}
 
           {filtered.length === 0 && (
-            <div className="text-center py-8 text-xs text-neutral-500">
+            <div className="text-center py-8 text-xs text-[#7b8580]">
               No models found matching "{search}"
             </div>
           )}
         </div>
 
         {/* Manual Model ID entry toggle */}
-        <div className="pt-3 border-t border-[#202024] mt-2">
+        <div className="pt-3 border-t border-[#2c3230] mt-2">
           {!showCustomInput ? (
             <button
               type="button"
               onClick={() => setShowCustomInput(true)}
-              className="flex items-center gap-1.5 text-xs text-emerald-400 hover:text-emerald-300 transition-colors w-full justify-center py-1 cursor-pointer"
+              className="flex items-center gap-1.5 text-xs text-[#58e6a9] hover:text-[#a9f3d3] transition-colors w-full justify-center py-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Enter custom model ID</span>
@@ -350,13 +351,13 @@ export const ModelSelector: React.FC = () => {
                 value={customModelInput}
                 onChange={(e) => setCustomModelInput(e.target.value)}
                 placeholder="e.g. openai/gpt-oss-20b or meta/llama-3.2-90b-vision-instruct"
-                className="flex-1 bg-[#17171A] border border-[#2B2B32] rounded-xl px-3 py-1.5 text-xs text-neutral-200 placeholder-neutral-600 outline-none"
+                className="flex-1 bg-[#101211] border border-[#2f3533] focus:border-[#45896a] rounded-xl px-3 py-1.5 text-xs text-[#f2f4f1] placeholder-[#7b8580] outline-none"
               />
               <button
                 type="button"
                 onClick={handleAddCustomModel}
                 disabled={!customModelInput.trim()}
-                className="px-3 py-1.5 bg-emerald-500 text-black text-xs font-medium rounded-xl hover:bg-emerald-400 transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-3 py-1.5 bg-[#14352a] hover:bg-[#1a4436] border border-[#45896a] text-[#f2f4f1] text-xs font-medium rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
               >
                 Use
               </button>

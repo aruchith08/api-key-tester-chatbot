@@ -26,6 +26,11 @@ export function useDualChat() {
     autoChatState,
     autoChatTurnLimit,
     autoChatCurrentTurn,
+    dualStartingModel,
+    dualResponseDelayMs,
+    dualShareContext,
+    dualStopOnError,
+    dualManualApproval,
     addDualUserMessage,
     addDualSlotPlaceholder,
     updateDualMessage,
@@ -33,6 +38,7 @@ export function useDualChat() {
     stopDualGeneration,
     setAutoChatState,
     setAutoChatCurrentTurn,
+    setDualAwaitingApproval,
     clearDualChat,
     showNotification
   } = useAppStore();
@@ -102,9 +108,15 @@ export function useDualChat() {
     });
 
     // Always read from live store snapshot to avoid stale closure state
-    const currentDualMessages = useAppStore.getState().dualMessages;
+    const liveState = useAppStore.getState();
+    const currentDualMessages = liveState.dualMessages;
+    const shareContext = liveState.dualShareContext;
 
-    currentDualMessages.forEach((msg) => {
+    const relevantMessages = shareContext
+      ? currentDualMessages
+      : currentDualMessages.slice(-1);
+
+    relevantMessages.forEach((msg) => {
       if (msg.role === 'user') {
         history.push({
           id: msg.id,
@@ -429,15 +441,18 @@ export function useDualChat() {
     }
 
     const currentMessages = useAppStore.getState().dualMessages;
+    const liveSettings = useAppStore.getState();
+    const preferredStarter = liveSettings.dualStartingModel || 'A';
 
     // If starting fresh or a prompt is explicitly given:
     if (starterPrompt && starterPrompt.trim()) {
-      addDualUserMessage(starterPrompt.trim(), 'ai1');
+      addDualUserMessage(starterPrompt.trim(), preferredStarter === 'A' ? 'ai1' : 'ai2');
     } else if (currentMessages.length === 0) {
-      // Prompt the first AI to introduce itself so the conversation kicks off!
-      addDualUserMessage('Please introduce yourself and start the conversation.', 'ai1');
+      // Prompt the starting AI to introduce itself so the conversation kicks off!
+      addDualUserMessage('Please introduce yourself and start the conversation.', preferredStarter === 'A' ? 'ai1' : 'ai2');
     }
 
+    setDualAwaitingApproval(false);
     setAutoChatState('running');
     let currentTurn = autoChatCurrentTurn || 0;
     const limit = autoChatTurnLimit || 10;
@@ -448,14 +463,14 @@ export function useDualChat() {
       .reverse()
       .find(m => !m.isStreaming && !m.error);
 
-    let nextSpeaker: 'A' | 'B' = 'A';
+    let nextSpeaker: 'A' | 'B' = preferredStarter;
     if (lastCompletedMsg?.role === 'ai1') {
       nextSpeaker = 'B';
     } else if (lastCompletedMsg?.role === 'ai2') {
       nextSpeaker = 'A';
     } else if (lastCompletedMsg?.target === 'ai2') {
       nextSpeaker = 'B';
-    } else {
+    } else if (lastCompletedMsg?.target === 'ai1') {
       nextSpeaker = 'A';
     }
 
@@ -482,18 +497,34 @@ export function useDualChat() {
         activeAbortControllerRef.current = null;
       }
 
-      if (!success || controller.signal.aborted) {
+      if (controller.signal.aborted) {
+        break;
+      }
+
+      if (!success && useAppStore.getState().dualStopOnError) {
+        setAutoChatState('idle');
         break;
       }
 
       // Alternate to the other AI for the next turn
       nextSpeaker = nextSpeaker === 'A' ? 'B' : 'A';
 
-      // Brief delay between turns for readability
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      // Require manual approval between turns if enabled
+      if (useAppStore.getState().dualManualApproval && currentTurn < limit) {
+        setDualAwaitingApproval(true);
+        setAutoChatState('paused');
+        return;
+      }
+
+      // Configured delay between turns for readability
+      const delayMs = useAppStore.getState().dualResponseDelayMs ?? 1000;
+      if (delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
     }
 
     if (currentTurn >= limit) {
+      setDualAwaitingApproval(false);
       setAutoChatState('idle');
       showNotification(`Completed ${limit} conversation turns between AI 1 and AI 2.`);
     }
@@ -501,13 +532,47 @@ export function useDualChat() {
     isDualGenerating,
     autoChatCurrentTurn,
     autoChatTurnLimit,
+    dualStartingModel,
+    dualResponseDelayMs,
+    dualShareContext,
+    dualStopOnError,
+    dualManualApproval,
     showNotification,
     addDualUserMessage,
     setAutoChatState,
     setAutoChatCurrentTurn,
+    setDualAwaitingApproval,
     setDualGenerating,
     streamSlot
   ]);
+
+  // 5. Pipeline Mode (A -> B -> A)
+  const runPipeline = useCallback(async (prompt: string, attachments: MessageAttachment[] = []) => {
+    if (!prompt.trim() && attachments.length === 0) return;
+    if (isDualGenerating) return;
+
+    const { dualStartingModel: starter } = useAppStore.getState();
+    const first: 'A' | 'B' = starter === 'B' ? 'B' : 'A';
+    const second: 'A' | 'B' = first === 'A' ? 'B' : 'A';
+
+    addDualUserMessage(prompt, first === 'A' ? 'ai1' : 'ai2', attachments);
+    const controller = new AbortController();
+    activeAbortControllerRef.current = controller;
+    setDualGenerating(true, controller);
+
+    try {
+      const ok1 = await streamSlot(first, controller.signal);
+      if (!ok1 || controller.signal.aborted) return;
+
+      const ok2 = await streamSlot(second, controller.signal);
+      if (!ok2 || controller.signal.aborted) return;
+
+      await streamSlot(first, controller.signal);
+    } finally {
+      setDualGenerating(false, null);
+      activeAbortControllerRef.current = null;
+    }
+  }, [isDualGenerating, addDualUserMessage, setDualGenerating, streamSlot]);
 
   const pauseAutoConversation = useCallback(() => {
     setAutoChatState('paused');
@@ -522,13 +587,14 @@ export function useDualChat() {
   }, [startAutoConversation]);
 
   const stopAutoConversation = useCallback(() => {
+    setDualAwaitingApproval(false);
     setAutoChatState('idle');
     setAutoChatCurrentTurn(0);
     if (activeAbortControllerRef.current) {
       activeAbortControllerRef.current.abort();
     }
     setDualGenerating(false, null);
-  }, [setAutoChatState, setAutoChatCurrentTurn, setDualGenerating]);
+  }, [setDualAwaitingApproval, setAutoChatState, setAutoChatCurrentTurn, setDualGenerating]);
 
   const stopGeneration = useCallback(() => {
     if (activeAbortControllerRef.current) {
@@ -544,6 +610,7 @@ export function useDualChat() {
     sendToAI1,
     sendToAI2,
     sendToBoth,
+    runPipeline,
     sendMessage: sendToBoth, // Backwards-compatible alias
     startAutoConversation,
     pauseAutoConversation,

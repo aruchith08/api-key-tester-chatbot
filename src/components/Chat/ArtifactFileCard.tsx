@@ -29,56 +29,56 @@ export const ArtifactFileCard: React.FC<ArtifactFileCardProps> = ({ file }) => {
   const getFileMeta = () => {
     if (isDoc) {
       return {
-        icon: <FileText className="w-5 h-5 text-blue-400" />,
-        badgeBg: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-        cardBorder: 'border-blue-500/20 hover:border-blue-500/40',
+        icon: <FileText className="w-5 h-5 text-[#f2f4f1]" />,
+        badgeBg: 'bg-[#1f2422] text-[#f2f4f1] border-[#363e3b]',
+        cardBorder: 'border-[#2f3533] hover:border-[#4d5551]',
         label: ext.toUpperCase() || 'DOCX'
       };
     }
     if (isSpreadsheet) {
       return {
-        icon: <FileSpreadsheet className="w-5 h-5 text-emerald-400" />,
-        badgeBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-        cardBorder: 'border-emerald-500/20 hover:border-emerald-500/40',
+        icon: <FileSpreadsheet className="w-5 h-5 text-[#58e6a9]" />,
+        badgeBg: 'bg-[#14352a] text-[#58e6a9] border-[#45896a]',
+        cardBorder: 'border-[#2f453b] hover:border-[#45896a]',
         label: ext.toUpperCase() || 'EXCEL'
       };
     }
     if (isPdf) {
       return {
-        icon: <FileText className="w-5 h-5 text-rose-400" />,
-        badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-        cardBorder: 'border-rose-500/20 hover:border-rose-500/40',
+        icon: <FileText className="w-5 h-5 text-[#f29ca3]" />,
+        badgeBg: 'bg-[#241315] text-[#f29ca3] border-[#7a343b]',
+        cardBorder: 'border-[#4a2328] hover:border-[#7a343b]',
         label: 'PDF'
       };
     }
     if (isHtml) {
       return {
-        icon: <Globe className="w-5 h-5 text-amber-400" />,
-        badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-        cardBorder: 'border-amber-500/20 hover:border-amber-500/40',
+        icon: <Globe className="w-5 h-5 text-[#e8bc5d]" />,
+        badgeBg: 'bg-[#282218] text-[#e8bc5d] border-[#8d723f]',
+        cardBorder: 'border-[#4d4129] hover:border-[#8d723f]',
         label: 'HTML'
       };
     }
     if (isImage) {
       return {
-        icon: <ImageIcon className="w-5 h-5 text-purple-400" />,
-        badgeBg: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-        cardBorder: 'border-purple-500/20 hover:border-purple-500/40',
+        icon: <ImageIcon className="w-5 h-5 text-[#58e6a9]" />,
+        badgeBg: 'bg-[#14352a] text-[#58e6a9] border-[#45896a]',
+        cardBorder: 'border-[#2f453b] hover:border-[#45896a]',
         label: ext.toUpperCase() || 'IMAGE'
       };
     }
     if (isArchive) {
       return {
-        icon: <FileArchive className="w-5 h-5 text-amber-400" />,
-        badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-        cardBorder: 'border-amber-500/20 hover:border-amber-500/40',
+        icon: <FileArchive className="w-5 h-5 text-[#e8bc5d]" />,
+        badgeBg: 'bg-[#282218] text-[#e8bc5d] border-[#8d723f]',
+        cardBorder: 'border-[#4d4129] hover:border-[#8d723f]',
         label: 'ARCHIVE'
       };
     }
     return {
-      icon: <Code className="w-5 h-5 text-neutral-400" />,
-      badgeBg: 'bg-neutral-500/10 text-neutral-400 border-neutral-500/20',
-      cardBorder: 'border-neutral-500/20 hover:border-neutral-500/40',
+      icon: <Code className="w-5 h-5 text-[#a2aba6]" />,
+      badgeBg: 'bg-[#101211] text-[#a2aba6] border-[#2c3230]',
+      cardBorder: 'border-[#2f3533] hover:border-[#4d5551]',
       label: ext.toUpperCase() || 'FILE'
     };
   };
@@ -98,24 +98,24 @@ export const ArtifactFileCard: React.FC<ArtifactFileCardProps> = ({ file }) => {
   return (
     <div
       onClick={() => setPreviewFile(file)}
-      className={`my-2 rounded-xl bg-[#141417] border ${meta.cardBorder} p-3.5 transition-all duration-200 shadow-sm cursor-pointer group hover:bg-[#18181C]`}
+      className={`my-2 rounded-xl bg-[#151817] border ${meta.cardBorder} p-3.5 transition-all duration-200 shadow-sm cursor-pointer group hover:bg-[#1a1f1d]`}
     >
       <div className="flex items-center justify-between gap-3">
         {/* Left: Icon & File info */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2.5 rounded-xl bg-[#1A1A1E] border border-[#26262B] shrink-0 group-hover:border-[#35353E] transition-colors">
+          <div className="p-2.5 rounded-xl bg-[#101211] border border-[#2c3230] shrink-0 group-hover:border-[#363e3b] transition-colors">
             {meta.icon}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-medium text-sm text-neutral-200 group-hover:text-white transition-colors truncate" title={file.name}>
+              <span className="font-medium text-sm text-[#f2f4f1] group-hover:text-white transition-colors truncate" title={file.name}>
                 {file.name}
               </span>
               <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${meta.badgeBg}`}>
                 {meta.label}
               </span>
             </div>
-            <div className="text-xs text-neutral-500 mt-0.5 font-mono">
+            <div className="text-xs text-[#7b8580] mt-0.5 font-mono tabular-nums">
               {formatBytes(file.size)}
             </div>
           </div>
@@ -126,20 +126,20 @@ export const ArtifactFileCard: React.FC<ArtifactFileCardProps> = ({ file }) => {
           <button
             type="button"
             onClick={() => setPreviewFile(file)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-neutral-300 hover:text-white bg-[#1A1A1E] hover:bg-[#23232A] border border-[#282830] rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-[#f2f4f1] hover:text-white bg-[#101211] hover:bg-[#1d2321] border border-[#363e3b] rounded-lg transition-colors cursor-pointer"
             title={`Preview ${file.name} in side panel`}
           >
-            <Eye className="w-3.5 h-3.5 text-neutral-400" />
+            <Eye className="w-3.5 h-3.5 text-[#a2aba6]" />
             <span className="hidden sm:inline">Preview</span>
           </button>
 
           <button
             type="button"
             onClick={handleDownload}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 active:scale-98 rounded-lg transition-all shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#f2f4f1] bg-[#14352a] hover:bg-[#1a4436] border border-[#45896a] active:scale-98 rounded-lg transition-all shadow-sm cursor-pointer"
             title="Download file"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 text-[#58e6a9]" />
             <span>Download</span>
           </button>
         </div>

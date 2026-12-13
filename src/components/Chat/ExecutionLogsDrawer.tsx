@@ -29,37 +29,37 @@ export const ExecutionLogsDrawer: React.FC<ExecutionLogsDrawerProps> = ({ execut
   };
 
   return (
-    <div className="w-full my-2.5 rounded-xl border border-[#232328] bg-[#0F0F12] overflow-hidden text-xs transition-all">
+    <div className="w-full my-2.5 rounded-xl border border-[#2f3533] bg-[#101211] overflow-hidden text-xs transition-all">
       {/* Drawer Header */}
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between px-3.5 py-2 bg-[#141417] hover:bg-[#18181D] text-left transition-colors cursor-pointer select-none"
+        className="w-full flex items-center justify-between px-3.5 py-2 bg-[#151817] hover:bg-[#1a1f1d] text-left transition-colors cursor-pointer select-none"
       >
         <div className="flex items-center gap-2">
-          <Terminal className="w-3.5 h-3.5 text-neutral-400" />
-          <span className="font-medium text-neutral-300 text-xs">Execution Logs</span>
+          <Terminal className="w-3.5 h-3.5 text-[#a2aba6]" />
+          <span className="font-medium text-[#f2f4f1] text-xs">Execution Logs</span>
 
           {durationSec && (
-            <span className="text-[11px] text-neutral-500 font-mono">
+            <span className="text-[11px] text-[#7b8580] font-mono tabular-nums">
               ({durationSec}s)
             </span>
           )}
 
           {isSuccess ? (
-            <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#14352a] text-[#58e6a9] border border-[#45896a]">
               <CheckCircle2 className="w-3 h-3" />
               <span>Success</span>
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
+            <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#241315] text-[#f29ca3] border border-[#7a343b]">
               <XCircle className="w-3 h-3" />
               <span>Failed</span>
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-neutral-500 text-[11px]">
+        <div className="flex items-center gap-1.5 text-[#7b8580] text-[11px]">
           <span>{isExpanded ? 'Hide' : 'Show'}</span>
           {isExpanded ? (
             <ChevronDown className="w-3.5 h-3.5" />
@@ -71,21 +71,21 @@ export const ExecutionLogsDrawer: React.FC<ExecutionLogsDrawerProps> = ({ execut
 
       {/* Drawer Content */}
       {isExpanded && (
-        <div className="p-3.5 bg-[#0A0A0C] border-t border-[#1C1C21] font-mono text-xs space-y-3">
+        <div className="p-3.5 bg-[#101211] border-t border-[#2c3230] font-mono text-xs space-y-3">
           {/* Output log */}
           <div>
-            <div className="flex items-center justify-between text-[11px] text-neutral-400 mb-1.5">
-              <span className="text-neutral-500 uppercase tracking-wider text-[10px]">Console Output</span>
+            <div className="flex items-center justify-between text-[11px] text-[#a2aba6] mb-1.5">
+              <span className="text-[#7b8580] uppercase tracking-wider text-[10px]">Console Output</span>
               <button
                 type="button"
                 onClick={handleCopyLogs}
-                className="flex items-center gap-1 text-neutral-400 hover:text-white transition-colors"
+                className="flex items-center gap-1 text-[#a2aba6] hover:text-[#f2f4f1] transition-colors cursor-pointer"
                 title="Copy full logs"
               >
                 {copied ? (
                   <>
-                    <Check className="w-3 h-3 text-emerald-400" />
-                    <span className="text-emerald-400">Copied</span>
+                    <Check className="w-3 h-3 text-[#58e6a9]" />
+                    <span className="text-[#58e6a9]">Copied</span>
                   </>
                 ) : (
                   <>
@@ -96,18 +96,18 @@ export const ExecutionLogsDrawer: React.FC<ExecutionLogsDrawerProps> = ({ execut
               </button>
             </div>
 
-            <div className="p-3 bg-[#060608] border border-[#1E1E22] rounded-lg max-h-60 overflow-y-auto leading-relaxed whitespace-pre-wrap selection:bg-neutral-800">
+            <div className="p-3 bg-[#0b0d0c] border border-[#2c3230] rounded-lg max-h-60 overflow-y-auto leading-relaxed whitespace-pre-wrap selection:bg-[#204534]">
               {execution.stdout && (
-                <div className="text-emerald-400/90">{execution.stdout}</div>
+                <div className="text-[#58e6a9]">{execution.stdout}</div>
               )}
               {execution.stderr && (
-                <div className="text-amber-400/90 mt-1">{execution.stderr}</div>
+                <div className="text-[#e8bc5d] mt-1">{execution.stderr}</div>
               )}
               {execution.error && (
-                <div className="text-rose-400 mt-1">{execution.error}</div>
+                <div className="text-[#f29ca3] mt-1">{execution.error}</div>
               )}
               {!execution.stdout && !execution.stderr && !execution.error && (
-                <div className="text-neutral-600 italic">No console output produced.</div>
+                <div className="text-[#7b8580] italic">No console output produced.</div>
               )}
             </div>
           </div>
