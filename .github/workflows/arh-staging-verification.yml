@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '26'
+      - name: Public staging reachability preflight
+        run: node scripts/staging-preflight.mjs
       - name: Rebuild reviewed release assets
         run: |
           npm ci --prefix workbench --no-audit --no-fund
@@ -53,6 +55,7 @@ jobs:
         with:
           name: arh-staging-verification
           path: |
+            .arh-verification/staging-preflight.json
             .arh-verification/staging-http-report.json
             .arh-verification/staging-browser-report.json
           include-hidden-files: true

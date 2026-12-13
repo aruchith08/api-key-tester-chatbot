@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {releasePolicies} from './prepare-runtime-release.mjs';
-import {validateManifest,verifyAsset,verifyRelease} from './verify-runtime-release.mjs';
+import {validateManifest,verifyAsset,verifyRelease,describeVerificationError} from './verify-runtime-release.mjs';
 const approved=['https://app.example','https://python.example','https://web.example','https://data.example'];
 const policy=releasePolicies(approved[0]);
 const body='fixture';
@@ -47,4 +47,10 @@ test('Vite generated underscore-prefixed assets are accepted without allowing tr
   for(const path of ['assets/../secret','assets/.env','assets/%2e%2e/secret','assets//file.js']){
     const bad=fixture();bad.files.web.push(asset(path));assert.throws(()=>validateManifest(bad,approved),/Invalid asset metadata/);
   }
+});
+
+test('network diagnostics preserve nested error codes without exposing cause details',()=>{
+  const cause=Object.assign(new Error('private transport detail'),{code:'ENOTFOUND'});
+  assert.equal(describeVerificationError(new TypeError('fetch failed',{cause})),'fetch failed [ENOTFOUND]');
+  assert.equal(describeVerificationError(new TypeError('fetch failed',{cause:new AggregateError([Object.assign(new Error('private'),{code:'ETIMEDOUT'}),cause])})),'fetch failed [ETIMEDOUT, ENOTFOUND]');
 });
