@@ -23,7 +23,7 @@ export async function runCapabilityProbe(kind:ProbeKind, provider:ProviderDefini
   const modelId=getRuntimeModelId(model,provider.defaultModelId);
   const report=(status:ProbeStatus,detail:string):ProbeResult=>({kind,status,detail,elapsedMs:Math.round(performance.now()-started),testedAt:new Date().toISOString(),providerId:provider.id,modelId});
   if(signal.aborted)return report('cancelled','Cancelled before request.');
-  if(kind==='tool'&&!['openai-compatible','custom'].includes(provider.adapterType))return report('not-supported-by-adapter','ARH does not yet implement native tool-call probes on this adapter.');
+  if(kind==='tool'&&!['openai-compatible','custom','anthropic'].includes(provider.adapterType))return report('not-supported-by-adapter','ARH does not yet implement native tool-call probes on this adapter.');
   const controller=new AbortController();
   const abort=()=>controller.abort();
   signal.addEventListener('abort',abort,{once:true});
