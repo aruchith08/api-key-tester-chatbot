@@ -1,0 +1,63 @@
+name: ARH dependency upgrade candidate
+on:
+  push:
+    branches: [arh/runtime-expansion]
+    paths:
+      - 'scripts/dependency-upgrade-batch.json'
+      - 'scripts/prepare-dependency-candidate.mjs'
+      - '.github/workflows/arh-dependency-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arh-dependency-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Resolve exact upgrade candidate
+        run: node scripts/prepare-dependency-candidate.mjs
+      - name: Locked build, type checks, regression and audits
+        run: node scripts/verify-runtime-expansion.mjs --install
+      - name: Provision isolated test assets
+        run: |
+          node scripts/install-browser-deps.mjs "$RUNNER_TEMP/arh-browser"
+          node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          mkdir -p runtime-host/pyodide
+          cp "$RUNNER_TEMP/arh-browser/node_modules/pyodide/"{pyodide.mjs,pyodide.asm.js,pyodide.asm.wasm,pyodide-lock.json,python_stdlib.zip} runtime-host/pyodide/
+      - name: Provision verified NumPy and local OCR assets
+        env:
+          ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
+        run: node scripts/provision-runtime-assets.mjs
+      - name: Build workbench browser fixtures
+        working-directory: workbench
+        run: |
+          VITE_ARH_WORKBENCH_MODE=web npm run build -- --outDir dist-web
+          VITE_ARH_WORKBENCH_MODE=data npm run build -- --outDir dist-data
+      - name: Execute Chromium integration tests
+        env:
+          ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
+        run: node scripts/browser-runtime-check.mjs
+      - name: Preserve upgrade candidate and reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arh-dependency-candidate
+          path: |
+            package.json
+            package-lock.json
+            workbench/package.json
+            workbench/package-lock.json
+            .arh-verification/report.json
+            .arh-verification/browser-report.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
