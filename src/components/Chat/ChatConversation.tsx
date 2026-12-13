@@ -1,3 +1,4 @@
+import { MessagePrimitive, ThreadPrimitive } from '@assistant-ui/react';
 import React, { useRef, useEffect, useState } from 'react';
 import { useAppStore } from '../../store/appStore';
 import { ChatMessageItem } from './ChatMessageItem';
@@ -22,6 +23,7 @@ export const ChatConversation: React.FC<ChatConversationProps> = ({
     clearChat,
   } = useAppStore();
 
+  const byId = React.useMemo(() => new Map(messages.map(m => [m.id, m])), [messages]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLElement>(null);
   const prevMessagesCountRef = useRef(messages.length);
@@ -70,6 +72,10 @@ export const ChatConversation: React.FC<ChatConversationProps> = ({
             </span>
           </button>
 
+          <span role="status" className="hidden sm:flex items-center gap-2 text-xs text-[#a2aba6]">
+            <span className={isGenerating ? 'size-1.5 rounded-full bg-[#58e6a9] motion-safe:animate-pulse' : 'size-1.5 rounded-full bg-[#69746e]'} />
+            {isGenerating ? 'Generating…' : messages.length + (messages.length === 1 ? ' message' : ' messages')}
+          </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -102,14 +108,21 @@ export const ChatConversation: React.FC<ChatConversationProps> = ({
         style={{ scrollbarWidth: 'thin' }}
       >
         <div className="flex flex-col gap-2 pb-6">
-          {messages.map((msg, index) => (
-            <ChatMessageItem
-              key={msg.id}
-              message={msg}
-              onRegenerate={onRegenerate}
-              isLatest={index === messages.length - 1}
-            />
-          ))}
+          <ThreadPrimitive.Messages>
+            {({ message }) => {
+              const original = byId.get(message.id);
+              if (!original) return null;
+              return (
+                <MessagePrimitive.Root data-arh-message={original.role}>
+                  <ChatMessageItem
+                    message={original}
+                    onRegenerate={onRegenerate}
+                    isLatest={original === messages.at(-1)}
+                  />
+                </MessagePrimitive.Root>
+              );
+            }}
+          </ThreadPrimitive.Messages>
           <div ref={messagesEndRef} />
         </div>
 

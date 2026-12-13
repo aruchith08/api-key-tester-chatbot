@@ -86,6 +86,15 @@ try{
   await check('ARH staging entry and no real API key',async()=>{
     const r=await p.goto(app);assert.equal(r.status(),200);
     await p.getByRole('button',{name:'Agent off',exact:true}).waitFor();
+    await p.getByRole('button',{name:'Tools',exact:true}).click();
+    const guide=p.getByRole('dialog',{name:'Workspace tools'});
+    await guide.waitFor();
+    assert.equal(await guide.getByText('Configured',{exact:true}).count(),3);
+    await guide.getByRole('button',{name:'Add starter for Python runtime'}).click();
+    const draft=p.getByRole('textbox',{name:'Chat message',exact:true});
+    assert.match(await draft.inputValue(),/^Write a short NumPy/);
+    assert.equal(await p.locator('[data-arh-message]').count(),0);
+    await draft.fill('');
     await p.evaluate(()=>{localStorage.setItem('arh-staging-fixture','DUMMY_STAGING_ONLY');sessionStorage.setItem('arh-staging-fixture','DUMMY_STAGING_ONLY');});
   });
   await check('ARH preview workbench links use exact isolated origins',async()=>{

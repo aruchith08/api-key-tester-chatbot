@@ -14,3 +14,9 @@ The protected preview is the demo environment. Use an authorized browser profile
 The React interpreter supports a restricted component grammar. External Sandpack, Node execution, npm installs, arbitrary JS, Git push and autonomous file edits are unavailable. Review changes manually. Drafts are plain local storage. Python needs explicit approval and its host only permits the configured parent.
 
 Before public runtime release provision approved production origins with matching parent CSP, verify scoped environment settings and protection, rebuild and validate the exact deployment. Never point production at protected staging. Require user approval before merging or promoting. Roll back to the recorded prior production deployment if regression occurs. Keep previous runtime assets compatible until verification completes.
+
+## Chat integration checks
+
+Single chat uses assistant-ui with an external store. ARH owns provider calls, tool approval, message history, files and cancellation. No assistant cloud account is required. Text submissions use the thread adapter. Attachments stay on the ARH upload path. Dual keeps its independent routing.
+
+Open Tools on a phone and desktop. Configured means a valid, distinct origin was supplied at build time. Verify reachability separately. Insert a starter into an existing draft and check that the original text remains, no message was sent and Agent mode did not change. For a proposed file change, copy the JSON into the web workbench, review every before/after pair and explicitly approve before applying. Never paste private data or credentials. Export a Git patch for local review.

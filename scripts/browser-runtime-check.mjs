@@ -53,6 +53,35 @@ try{
     await page.getByRole('dialog').getByText('No saved files yet.',{exact:false}).waitFor();
     await page.getByRole('button',{name:'Close saved files'}).click();
   });
+  await check('Tool starters preserve drafts and assistant-ui streams through ARH',async()=>{
+    const chat=await ctx.newPage();
+    try {
+      await chat.goto(app);
+      const input=chat.getByRole('textbox',{name:'Chat message',exact:true});
+      await input.fill('Existing draft');
+      await chat.getByRole('button',{name:'Tools',exact:true}).click();
+      await chat.getByRole('button',{name:'Add starter for Data workbench'}).click();
+      assert.match(await input.inputValue(),/^Existing draft\nWrite a self-contained SQL/);
+      assert.equal(await chat.locator('[data-arh-message]').count(),0);
+      assert.equal(await chat.getByRole('button',{name:'Agent off'}).getAttribute('aria-pressed'),'false');
+      await chat.evaluate(async()=>{
+        const {ProviderRegistry}=await import('/src/providers/registry.ts');
+        const {useAppStore}=await import('/src/store/appStore.ts');
+        ProviderRegistry.resolveAdapter=()=>({async *streamChat(){
+          yield {type:'token',content:'Synthetic reply'};yield {type:'complete'};
+        }});
+        useAppStore.setState({selectedProvider:ProviderRegistry.getById('groq'),selectedModel:{id:'fixture',name:'Fixture',capabilities:{text:true,streaming:true}},apiKey:'DUMMY_ONLY'});
+      });
+      for(let i=0;i<2;i++){
+        await input.fill('Fixture '+i);
+        await input.press('Enter');
+        await chat.locator('[data-arh-message=assistant]').filter({hasText:'Synthetic reply'}).nth(i).waitFor();
+        assert.equal(await chat.locator('[data-arh-message]').count(),2*(i+1));
+      }
+      await chat.getByTitle('Clear temporary session').click();
+      await chat.locator('[data-arh-message]').first().waitFor({state:'detached'});
+    } finally { await chat.close(); }
+  });
   await check('Untrusted fenced code stays inert in highlighting fallback',async()=>{
     const payload='<img src="/arh-inert-code-fixture" data-arh-code-fixture="true" onerror="window.__arhCodeExecuted=true">';
     await page.evaluate(async payload=>{

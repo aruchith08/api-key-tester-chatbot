@@ -79,6 +79,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
   }, [text]);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSubmit();
@@ -152,7 +153,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
 
   return (
     <div className={`w-full mx-auto transition-all duration-300 ${compact ? 'max-w-[710px] px-2 sm:px-4' : 'max-w-[710px]'}`}>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-1 mb-1">
         <button type="button" aria-pressed={isAgentMode} onClick={() => {
           if (!isAgentMode && !window.confirm('Agent Mode may request Python execution on the dedicated runtime. Each Python run requires approval. Never include API keys in code. Continue?')) return;
           setAgentMode(!isAgentMode);
@@ -161,7 +162,11 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
           {isAgentMode ? 'Agent on' : 'Agent off'}
         </button>
         <SavedFiles />
-        <WorkbenchLink />
+        <WorkbenchLink onDraft={prompt => {
+          if (isListening) stopListening();
+          setText(previous => previous ? previous + '\n' + prompt : prompt);
+          textareaRef.current?.focus();
+        }} />
         <CapabilityLab />
       </div>
       <div
@@ -213,6 +218,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
           )}
           <textarea
             ref={textareaRef}
+            aria-label="Chat message"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
