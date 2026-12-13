@@ -13,12 +13,12 @@
     "@webcontainer/api": "1.6.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "pdfjs-dist": "5.4.624",
+    "pdfjs-dist": "6.5.438",
     "mermaid": "12.4.1",
     "@duckdb/duckdb-wasm": "1.32.0",
     "@electric-sql/pglite": "0.6.3",
-    "tesseract.js": "6.0.1",
-    "tesseract.js-core": "6.1.2"
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
   },
   "devDependencies": {
     "vite": "8.4.2"
