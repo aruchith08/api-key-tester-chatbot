@@ -29,8 +29,8 @@ try{
   launch(['runtime-host/serve.mjs'],root,{ARH_PARENT_ORIGIN:app,ARH_RUNTIME_PORT:'8788'});
   launch(['node_modules/vite/bin/vite.js','--host','localhost','--port','5173','--strictPort'],root,{VITE_ARH_RUNTIME_URL:runtime+'/',VITE_ARH_DATA_WORKBENCH_URL:data+'/',VITE_ARH_WEB_WORKBENCH_URL:web+'/'});
   const wb=join(root,'workbench');
-  launch(['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','8790','--strictPort','--outDir','dist-data'],wb,{VITE_ARH_WORKBENCH_MODE:'data'});
-  launch(['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','8789','--strictPort','--outDir','dist-web'],wb,{VITE_ARH_WORKBENCH_MODE:'web'});
+  launch(['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','8790','--strictPort','--bypass-lock','--outDir','dist-data'],wb,{VITE_ARH_WORKBENCH_MODE:'data'});
+  launch(['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','8789','--strictPort','--bypass-lock','--outDir','dist-web'],wb,{VITE_ARH_WORKBENCH_MODE:'web'});
   await Promise.all([app,runtime,data,web].map(ready));
   browser=await chromium.launch({headless:true});
   const ctx=await browser.newContext({viewport:{width:1280,height:800}});
