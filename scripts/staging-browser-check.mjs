@@ -148,6 +148,16 @@ try{
     assert.match(await output.textContent(),/Unsupported command/);
     await command.fill('reset');await command.press('Enter');
     assert.equal(await output.textContent(),'');
+    for(const value of ['mkdir lib','cd lib','touch temp.js','write first.js export default 42;','cp first.js second.js','mv second.js final.js','edit final.js']){
+      await command.fill(value);await command.press('Enter');
+    }
+    assert.equal(await w.getByLabel('File contents').inputValue(),'export default 42;');
+    w.once('dialog',dialog=>dialog.accept());
+    await command.fill('rm temp.js');await command.press('Enter');
+    const workspace=JSON.parse(await w.locator('#project-source').inputValue());
+    assert.equal(workspace.files['lib/final.js'],'export default 42;');
+    assert.equal(Object.hasOwn(workspace.files,'lib/temp.js'),false);
+    assert.deepEqual(workspace.directories,['lib']);
     w.on('dialog',d=>d.accept());
     await w.getByRole('button',{name:'Run project',exact:true}).click();
     await w.getByRole('alert').waitFor();
