@@ -36,7 +36,7 @@ if(!args.has('--quick')){
   }
   if(appReady){
     step('Main app production build',npm,['run','build']);
-    step('Main app TypeScript check',process.execPath,['node_modules/typescript/bin/tsc','--noEmit','-p','tsconfig.app.json']);
+    step('Main app TypeScript check',npm,['exec','--offline','--','tsc','--noEmit','-p','tsconfig.app.json']);
     step('Main app regression suite (live keys removed)',npm,['test']);
   }else skip('Main app checks','Dependencies unavailable or installation failed.');
   if(wbReady){

@@ -1,19 +1,9 @@
 {
-  "batch": "01-compatible-frontend",
-  "baseCommit": "23119398163f18a756d96851dec1804b04646a48",
+  "batch": "02a-typescript-native-compiler",
+  "baseCommit": "5d9f54fdae41f34f4c1a93db629fc2c36cdb0576",
   "app": {
-    "autoprefixer": "10.7.1",
-    "lucide-react": "1.91.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "tailwind-merge": "3.7.3",
-    "zustand": "5.1.0",
-    "@types/react": "19.3.3",
-    "@vitejs/plugin-react": "6.3.1",
-    "oxlint": "1.97.0"
+    "typescript": "7.0.2",
+    "@types/node": "26.6.12"
   },
-  "workbench": {
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  }
+  "workbench": {}
 }

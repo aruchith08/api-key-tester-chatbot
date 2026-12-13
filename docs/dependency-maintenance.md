@@ -13,3 +13,9 @@ Pyodide 0.26.4 is a known older baseline. Upstream stable release 314.0.8 was ob
 ## Batch 01 — compatible frontend updates
 
 Baseline 2311939 passed inventory run 49083055448 and runtime run 49083055447 (20/20 browser checks, Node 22 and 26). The explicit candidate plan upgrades nine main-app direct dependencies and aligns both workbench React packages to 19.3.1. Candidate CI resolves exact locked versions in a disposable checkout, runs the existing full verification and browser suite, and emits only public manifests and lockfiles for review. No dependency changes enter the PR until the candidate passes and the exact manifests/lockfiles are committed. Major and pre-1.0 potentially breaking updates remain separate. No live provider calls or deployment.
+
+## Batch 01 adopted; Batch 02a candidate
+
+The exact candidate manifests and lockfiles from successful run 49083540954 were recovered in contiguous chunks, parsed and checked for matching manifest declarations and all eleven target versions, then committed at 5d9f54f. Both candidate npm audits reported zero vulnerabilities, all 20 Chromium checks passed. Full CI on committed locks remains mandatory.
+
+Batch 02a upgrades TypeScript to 7.0.2 and Node type declarations to 26.6.12 in the disposable candidate job. Invoke the local compiler via npm exec --offline instead of assuming an internal JS compiler path. Preserve all existing type-check flags and the Node 22/26 runtime build matrix. Node 26 type declarations alone are not proof of Node 22 API compatibility. Tailwind 4 is split into Batch 02b because of documented utility, preflight and default-style changes that need independent visual regression verification; no CSS or frontend design changes in 02a. See https://www.typescriptlang.org/download/ and https://tailwindcss.com/docs/upgrade-guide.
