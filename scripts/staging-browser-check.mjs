@@ -132,6 +132,31 @@ try{
     await w.getByRole('heading',{name:'ARH Web Workbench'}).waitFor();
     assert.equal(await w.evaluate(()=>crossOriginIsolated),true);
     await w.getByRole('heading',{name:'React preview'}).waitFor();
+    {
+    w.once('dialog',dialog=>dialog.accept());
+    await w.getByRole('button',{name:'Start local preview'}).click();
+    const local=w.frameLocator('iframe[title="Local React output"]');
+    await local.getByRole('button',{name:'Count: 0'}).click();
+    await local.getByRole('button',{name:'Count: 1'}).waitFor();
+    const editor=w.getByLabel('File contents');
+    const original=await editor.inputValue();
+    await editor.fill(original.replace('ARH demo','Updated locally'));
+    await local.getByRole('heading',{name:'Updated locally'}).waitFor();
+    await w.getByRole('button',{name:'Stop local preview'}).click();
+    assert.equal(await w.locator('iframe').count(),0);
+    await w.getByText('Local drafts',{exact:true}).click();
+    await w.getByRole('button',{name:'Save draft',exact:true}).click();
+    await w.reload();
+    await w.getByText('Local drafts',{exact:true}).click();
+    w.once('dialog',dialog=>dialog.accept());
+    await w.getByRole('button',{name:'Restore draft'}).click();
+    assert.ok((await editor.inputValue()).includes('Updated locally'));
+    assert.equal(await w.locator('iframe').count(),0);
+    w.once('dialog',dialog=>dialog.accept());
+    await w.getByRole('button',{name:'Delete drafts'}).click();
+    await w.getByText('Local versions removed.',{exact:true}).waitFor();
+    await editor.fill(original);
+    }
     await w.getByLabel('New file path').fill('src/helper.js');
     await w.getByRole('button',{name:'Add file',exact:true}).click();
     await w.getByLabel('File contents').fill('export const answer = 42;');
