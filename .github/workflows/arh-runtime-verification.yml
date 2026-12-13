@@ -90,6 +90,23 @@ jobs:
           ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
           ARH_BROWSER_ENGINE: ${{ matrix.engine }}
         run: node scripts/browser-runtime-check.mjs
+      - name: Prepare static release inputs (no deploy)
+        if: matrix.engine == 'chromium'
+        env:
+          ARH_RELEASE_APP_ORIGIN: https://app.example
+          ARH_RELEASE_PYTHON_ORIGIN: https://python.example
+          ARH_RELEASE_WEB_ORIGIN: https://web.example
+          ARH_RELEASE_DATA_ORIGIN: https://data.example
+        run: node scripts/prepare-runtime-release.mjs
+      - name: Preserve release manifest
+        if: matrix.engine == 'chromium'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arh-static-release-manifest
+          path: .arh-verification/runtime-release/release-manifest.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
       - name: Preserve browser report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

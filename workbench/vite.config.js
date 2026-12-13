@@ -12,5 +12,5 @@ export default defineConfig(({mode})=>{
   // Vite HMR needs additional privileges: verify enforcing headers using vite preview, not dev.
   const devHeaders={...headers};
   delete devHeaders['Content-Security-Policy'];
-  return {server:{headers:devHeaders},preview:{headers},worker:{format:'es'}};
+  return {publicDir:env.VITE_ARH_WORKBENCH_MODE==='web'?false:'public',server:{headers:devHeaders},preview:{headers},worker:{format:'es'}};
 });
