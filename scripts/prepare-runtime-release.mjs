@@ -26,6 +26,14 @@ export function releasePolicies(parent){
     data:{default:{...common,...crossOrigin,'Cache-Control':'no-store','Content-Security-Policy':dataCSP,'X-Frame-Options':'DENY'},overrides:{}}
   };
 }
+export function assertRuntimeBudget(kind,entries){
+  const bytes=entries.reduce((sum,file)=>sum+file.bytes,0);
+  // Conservative decimal 100 MB ceiling for a static upload, not a billing guarantee.
+  if(bytes>100_000_000)throw Error(kind+' release exceeds 100 MB static upload budget: '+bytes);
+  if(kind==='web'&&entries.some(f=>f.path.startsWith('ocr/')||/^(?:assets\/)(?:duckdb|pglite|pdf\.worker|mermaid|tesseract)/i.test(f.path)))throw Error('Data engine leaked into web build.');
+  if(kind==='data'&&entries.some(f=>/^ocr\/core\/tesseract-core(?:-(?:simd|relaxedsimd))?\.wasm(?:\.js)?$/.test(f.path)))throw Error('Unused legacy OCR core included.');
+  return bytes;
+}
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 async function copyReviewed(source,destination,expectedHash){
   const stat=await lstat(source);
@@ -84,6 +92,7 @@ async function main(){
       manifest.files[kind].push({path:relative(join(out,kind),path).split(sep).join('/'),bytes:bytes.length,sha256:sha(bytes)});
     }
   }
+  for(const kind of ['python','web','data'])assertRuntimeBudget(kind,manifest.files[kind]);
   await writeFile(join(out,'release-manifest.json'),JSON.stringify(manifest,null,2)+'\n');
   for(const [kind,entries] of Object.entries(manifest.files))console.log(kind+': '+entries.length+' static files, '+entries.reduce((s,f)=>s+f.bytes,0)+' bytes');
   console.log('Prepared isolated inputs in '+out+'; no deployment performed.');

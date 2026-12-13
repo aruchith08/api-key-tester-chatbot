@@ -1,5 +1,5 @@
 // Provision public, pinned test assets only. Run in the clean CI checkout.
-import {readFile,mkdir,writeFile,copyFile,readdir} from 'node:fs/promises';
+import {readFile,mkdir,writeFile,copyFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 const root=process.cwd();
@@ -30,6 +30,14 @@ const ocrPkg=JSON.parse(await readFile(join(modules,'tesseract.js/package.json')
 const corePkg=JSON.parse(await readFile(join(core,'package.json'),'utf8'));
 if(ocrPkg.version.split('.')[0]!==corePkg.version.split('.')[0])throw Error('Tesseract worker/core major-version mismatch: '+ocrPkg.version+' / '+corePkg.version);
 console.log('Provisioning matched Tesseract worker/core '+ocrPkg.version+' / '+corePkg.version);
-for(const name of await readdir(core))if(/\.wasm(?:\.js)?$/.test(name))await copyFile(join(core,name),join(publicDir,'core',name));
+// English OCR uses OEM 1 (LSTM only). Preserve all three supported CPU-feature variants.
+await rm(join(publicDir,'core'),{recursive:true,force:true});
+await mkdir(join(publicDir,'core'),{recursive:true});
+for(const variant of ['lstm','simd-lstm','relaxedsimd-lstm']){
+  for(const ext of ['wasm','wasm.js']){
+    const name='tesseract-core-'+variant+'.'+ext;
+    await copyFile(join(core,name),join(publicDir,'core',name));
+  }
+}
 await copyFile(join(process.env.ARH_BROWSER_DEPS,'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),join(publicDir,'lang/eng.traineddata.gz'));
 console.log('Local OCR assets provisioned.');

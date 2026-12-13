@@ -69,7 +69,7 @@ export default function DataTools({kind}){
         if(pixels>12_000_000)throw Error('Image exceeds 12 megapixels.');
         const {createWorker}=await import('tesseract.js');if(!live())return;
         const root=new URL('/ocr/',location.origin).href;
-        const w=await createWorker('eng',1,{workerPath:root+'worker.min.js',corePath:root+'core',langPath:root+'lang',workerBlobURL:false,cacheMethod:'none'});
+        const w=await createWorker('eng',1,{workerPath:root+'worker.min.js',corePath:root+'core',langPath:root+'lang',workerBlobURL:false,cacheMethod:'none',legacyCore:false,legacyLang:false});
         const cleanup=onceAsync(()=>w.terminate());
         if(!live()){await cleanup();return;}
         dispose.current=cleanup;
