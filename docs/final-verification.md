@@ -2,12 +2,12 @@
 
 > Integration update. See [release gates](../docs/integration-gates.md) for current status. Earlier draft and setup notes below are historical where they conflict. Workbench dependencies are locked. [Run 49115781431](https://github.com/aruchith08/api-key-tester-chatbot/actions/runs/49115781431) passed both builds and browsers on 482c680 before the geometry changes. This does not certify hosting or live providers.
 
-All work remains on arh/runtime-expansion, draft PR #1. No change to Sunday. Do not merge or deploy until checks are completed. Use fake keys for isolation tests; real provider calls are optional, explicitly approved and billed to the connected key.
+PR #1 was merged at a8f50f4. Subsequent work continues on arh/runtime-expansion. Restrict verification to protected staging and require separate approval for any further merge or production deployment. Use fake keys for isolation tests; real provider calls are optional, explicitly approved and billed to the connected key.
 
 ## Setup and build
 - Main repo: npm ci (existing lockfile), npm run build, npm test.
-- Workbench: npm install --package-lock-only; review exact resolved versions and security advisories, commit lockfile, npm ci, npm test, npm run build. Resolve incompatibilities without disabling security constraints.
-- Provision Python and OCR assets per runtime-host/README.md and workbench/README.md. Configure three distinct runtime origins and verify response headers. Web workbench needs reviewed Sandpack bundler and optional WebContainer license/COOP/COEP.
+- Workbench: npm ci, npm test, npm audit and both mode-specific builds. Review lockfile updates separately. Resolve incompatibilities without disabling security constraints.
+- Provision Python and OCR assets per runtime-host/README.md and workbench/README.md. Configure three distinct runtime origins and verify response headers. Keep external Sandpack and WebContainers disabled in the reviewed web build. Verify QuickJS under the enforced web CSP.
 - Test all three hosts separately; data host must deny external connections. Do not rely on Vite dev server for CSP.
 
 ## Main app regression

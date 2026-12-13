@@ -223,6 +223,32 @@ try{
     await w.getByRole('alert').waitFor();
     assert.match(await w.getByRole('alert').innerText(),/disabled/i);
   });
+  await check('Deployed QuickJS runs reviewed CommonJS modules in a fresh worker',async()=>{
+    await w.goto(web);
+    await w.getByRole('button',{name:'Node.js',exact:true}).click();
+    const source=w.locator('#project-source');
+    await source.fill(JSON.stringify({version:1,kind:'node',files:{
+      'index.js':"console.log(require('./product'),typeof fetch,typeof indexedDB,typeof process,typeof postMessage)",
+      'product.js':'module.exports=6*7;'
+    }}));
+    const review=w.getByRole('button',{name:'Review and run JavaScript',exact:true});
+    await review.click();
+    const modal=w.getByRole('dialog',{name:'Review JavaScript'});
+    await modal.getByText('module.exports=6*7;',{exact:true}).waitFor();
+    await modal.getByRole('button',{name:'Cancel'}).click();
+    const output=w.getByLabel('Execution output');
+    assert.match(await output.textContent(),/No execution output/);
+    await review.click();
+    await modal.getByRole('button',{name:'Run reviewed JavaScript'}).click();
+    await output.filter({hasText:'JavaScript finished.'}).or(w.getByRole('alert')).first().waitFor();
+    assert.equal(await w.getByRole('alert').count(),0);
+    assert.match(await output.textContent(),/^42 undefined undefined undefined undefined/);
+    await w.getByLabel('File contents').fill('while(true){}');
+    await review.click();
+    await modal.getByRole('button',{name:'Run reviewed JavaScript'}).click();
+    await w.getByRole('button',{name:'Stop',exact:true}).click();
+    assert.equal(await w.getByRole('button',{name:'Stop',exact:true}).isDisabled(),true);
+  });
   const d=await ctx.newPage();d.setDefaultTimeout(60000);
   for(const tab of ['DuckDB','PGlite']){
     await check('Deployed '+tab+' executes query',async()=>{

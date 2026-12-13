@@ -2,6 +2,9 @@
 
 Supersedes older draft status notes for this integration. See final-verification.md for procedures and staging-access.md for historical evidence. Recheck every release against the exact commit.
 
+- [x] Single chat uses assistant-ui with ARH provider transport. [CI](https://github.com/aruchith08/api-key-tester-chatbot/actions/runs/49154947125) and [staging](https://github.com/aruchith08/api-key-tester-chatbot/actions/runs/49154947021) passed on e33bd25 before the JavaScript runner.
+- [x] [CI on eab7e30](https://github.com/aruchith08/api-key-tester-chatbot/actions/runs/49180168595) passed all five jobs including reviewed QuickJS execution, local module resolution, cancellation, interruption, isolation and recovery in Chromium and Firefox. Local workbench tests passed 32/32. These checks cover synchronous JavaScript only.
+- [ ] Check the deployed worker and WebAssembly files against the release manifest. Verify approval, output and termination in the protected browser job. Retain the separate external Node and React gates.
 - [x] Three-way source reconciliation of 0f3b138 and e065a4b against b2b64db. Keep the original Figma blobs, header, styles and shortcuts. Enter targets both models, held left/right plus Enter selects a model. Buttons retain conversation and pipeline actions.
 - [x] Node 24 workbench contract tests (22 passed). File edits validate the entire project before replacing the previous source. Export uses this source. Editing stops an active preview. No package installation or shell.
 - [x] Run Node 22/26 builds, audit, regression and Chromium/Firefox checks. Consolidated CI run 49120697901 passed all five jobs on 6e82daa. The browser suite covers 36 cases per browser. Remaining: visually review the merged UI at phone and desktop widths including overlays, saved files and tool controls; exercise manual approval, cancellation and restart beyond the automated cases.
