@@ -1,0 +1,101 @@
+// Staging smoke test, no credentials, no external provider requests.
+import assert from 'node:assert/strict';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {validateReleaseOrigins} from './prepare-runtime-release.mjs';
+const [app,python,web,data]=validateReleaseOrigins(['APP','PYTHON','WEB','DATA'].map(k=>process.env['ARH_RELEASE_'+k+'_ORIGIN']));
+const engine=process.env.ARH_BROWSER_ENGINE||'chromium';
+if(!['chromium','firefox'].includes(engine))throw Error('Unsupported browser engine');
+const report=JSON.parse(await readFile('.arh-verification/staging-http-report.json','utf8'));
+assert.equal(report.status,'passed','HTTP verification must pass first');
+assert.deepEqual(report.origins,{app,python,web,data});
+const {chromium,firefox}=await import(pathToFileURL(join(process.env.ARH_BROWSER_DEPS,'node_modules/playwright/index.mjs')).href);
+const browser=await ({chromium,firefox})[engine].launch({headless:true});
+const results=[];
+async function check(name,fn){
+  const started=performance.now();
+  try{await fn();results.push({name,status:'passed',durationMs:Math.round(performance.now()-started)});console.log('PASS '+name);}
+  catch(e){results.push({name,status:'failed',error:String(e?.message||e).slice(0,600),durationMs:Math.round(performance.now()-started)});console.error('FAIL '+name+': '+e);}
+}
+try{
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1280,height:800}});
+  const origins=new Set([app,python,web,data]);
+  await ctx.route('**/*',r=>origins.has(new URL(r.request().url()).origin)?r.continue():r.abort());
+  const p=await ctx.newPage();p.setDefaultTimeout(30000);
+  await check('ARH staging entry and no real API key',async()=>{
+    const r=await p.goto(app);assert.equal(r.status(),200);
+    await p.getByRole('button',{name:'Agent off',exact:true}).waitFor();
+    await p.evaluate(()=>{localStorage.setItem('arh-staging-fixture','DUMMY_STAGING_ONLY');sessionStorage.setItem('arh-staging-fixture','DUMMY_STAGING_ONLY');});
+  });
+  await check('Deployed Python worker executes arithmetic and NumPy from exact parent',async()=>{
+    assert.equal(new URL(p.url()).origin,app);
+    const result=await p.evaluate(({python})=>new Promise(resolve=>{
+      const id=crypto.randomUUID(),f=document.createElement('iframe');
+      f.hidden=true;f.setAttribute('sandbox','allow-scripts allow-same-origin');f.referrerPolicy='no-referrer';
+      let sent=false;const finish=r=>{clearTimeout(timer);window.removeEventListener('message',receive);f.remove();resolve(r);};
+      const timer=setTimeout(()=>finish({type:'TIMEOUT'}),90000);
+      function receive(e){
+        if(e.origin!==python||e.source!==f.contentWindow||e.data?.protocol!=='arh-runtime-v1'||e.data.id!==id)return;
+        if(e.data.type==='READY'&&!sent){sent=true;f.contentWindow.postMessage({protocol:'arh-runtime-v1',id,type:'RUN',code:"import numpy as np\nfrom js import self\nprint(int(np.array([10,20,12]).sum()))\nprint('localStorage' in dir(self))"},python);}
+        if(['SUCCESS','ERROR'].includes(e.data.type))finish(e.data);
+      }
+      window.addEventListener('message',receive);
+      f.src=python+'/#'+new URLSearchParams({parent:location.origin,id});
+      document.body.appendChild(f);
+    }),{python});
+    assert.equal(result.type,'SUCCESS',JSON.stringify(result));assert.deepEqual(result.stdout.trim().split(/\s+/),['42','False']);
+  });
+  const w=await ctx.newPage();w.setDefaultTimeout(30000);
+  await check('Web workbench is cross-origin isolated and gated',async()=>{
+    assert.equal((await w.goto(web)).status(),200);
+    await w.getByRole('heading',{name:'ARH Web Workbench'}).waitFor();
+    assert.equal(await w.evaluate(()=>crossOriginIsolated),true);
+    await w.getByRole('heading',{name:'React preview'}).waitFor();
+    w.on('dialog',d=>d.accept());
+    await w.getByRole('button',{name:'Run project',exact:true}).click();
+    await w.getByRole('alert').waitFor();
+    assert.match(await w.getByRole('alert').innerText(),/bundler|configured/i);
+    await w.getByRole('button',{name:'Node.js',exact:true}).click();
+    await w.getByRole('button',{name:'Run project',exact:true}).click();
+    assert.match(await w.getByRole('alert').innerText(),/disabled/i);
+  });
+  const d=await ctx.newPage();d.setDefaultTimeout(60000);
+  await check('Deployed DuckDB and PGlite execute queries',async()=>{
+    assert.equal((await d.goto(data)).status(),200);
+    assert.equal(await d.evaluate(()=>crossOriginIsolated),true);
+    for(const tab of ['DuckDB','PGlite']){
+      await d.getByRole('button',{name:tab,exact:true}).click();
+      await d.getByRole('textbox',{name:'SQL query'}).fill('SELECT 42 AS answer');
+      await d.getByRole('button',{name:'Run',exact:true}).click();
+      await d.getByRole('button',{name:'Download result'}).waitFor();
+      const result=JSON.parse(await d.locator('pre').innerText());assert.equal(Number(result.rows[0].answer),42);
+    }
+  });
+  await check('Deployed PDF extraction',async()=>{
+    await d.getByRole('button',{name:'PDF',exact:true}).click();
+    await d.locator('input[type=file]').setInputFiles('scripts/fixtures/embedded-text.pdf');
+    await d.getByRole('button',{name:'Run',exact:true}).click();
+    await d.getByRole('button',{name:'Download result'}).waitFor();
+    assert.match(await d.locator('pre').innerText(),/ARH PDF FIXTURE 42/);
+  });
+  await check('Deployed Mermaid renderer',async()=>{
+    await d.getByRole('button',{name:'Mermaid',exact:true}).click();
+    await d.getByRole('button',{name:'Run',exact:true}).click();
+    await d.getByAltText('Rendered Mermaid diagram').waitFor();
+  });
+  await check('Deployed English OCR',async()=>{
+    const fixture=await ctx.newPage();await fixture.setContent('<body style="margin:0;background:white;color:black;font:bold 48px Arial">ARH TEST 42</body>');
+    const png=await fixture.locator('body').screenshot();await fixture.close();
+    await d.getByRole('button',{name:'OCR',exact:true}).click();
+    await d.locator('input[type=file]').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:png});
+    await d.getByRole('button',{name:'Run',exact:true}).click();
+    await d.getByRole('button',{name:'Download result'}).waitFor();
+    assert.match(await d.locator('pre').innerText(),/ARH\s+TEST\s+42/i);
+  });
+}finally{
+  await browser.close();
+  await mkdir('.arh-verification',{recursive:true});
+  await writeFile('.arh-verification/staging-browser-report.json',JSON.stringify({engine,results,notCovered:['Sandpack external bundler','WebContainers execution','Live provider keys','Real-device performance','Main app runtime URL configuration']},null,2));
+}
+if(results.length!==7||results.some(r=>r.status!=='passed'))process.exitCode=1;

@@ -1,0 +1,60 @@
+name: ARH deployed staging verification
+on:
+  push:
+    branches: [arh/runtime-expansion]
+    paths:
+      - '.github/workflows/arh-staging-verification.yml'
+      - 'scripts/staging-browser-check.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arh-staging-verification
+  cancel-in-progress: false
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/arh/runtime-expansion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARH_RELEASE_APP_ORIGIN: https://api-key-tester-chatbot-git-arh-runt-93d6d8-aruchith08s-projects.vercel.app
+      ARH_RELEASE_PYTHON_ORIGIN: https://arh-python-runtime-aruchith08s-projects.vercel.app
+      ARH_RELEASE_WEB_ORIGIN: https://arh-web-workbench-aruchith08s-projects.vercel.app
+      ARH_RELEASE_DATA_ORIGIN: https://arh-data-workbench-aruchith08s-projects.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+      - name: Rebuild reviewed release assets
+        run: |
+          npm ci --prefix workbench --no-audit --no-fund
+          node scripts/install-browser-deps.mjs "$RUNNER_TEMP/arh-browser"
+          node scripts/copy-pyodide-core.mjs "$RUNNER_TEMP/arh-browser"
+          ARH_BROWSER_DEPS="$RUNNER_TEMP/arh-browser" node scripts/provision-runtime-assets.mjs
+          cd workbench
+          VITE_ARH_WORKBENCH_MODE=web npm run build -- --outDir dist-web
+          VITE_ARH_WORKBENCH_MODE=data npm run build -- --outDir dist-data
+      - name: Verify deployed asset bytes and headers
+        run: |
+          node scripts/prepare-runtime-release.mjs
+          node scripts/verify-runtime-release.mjs .arh-verification/runtime-release/release-manifest.json
+      - name: Test actual deployed runtimes
+        env:
+          ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
+        run: |
+          node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          node scripts/staging-browser-check.mjs
+      - name: Preserve staging reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: arh-staging-verification
+          path: |
+            .arh-verification/staging-http-report.json
+            .arh-verification/staging-browser-report.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
