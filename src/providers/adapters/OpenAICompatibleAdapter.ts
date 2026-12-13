@@ -385,7 +385,7 @@ export class OpenAICompatibleAdapter implements AIProviderAdapter {
           assistantMsg.reasoning_content = msg.thinking;
         }
         if (msg.tool_calls && msg.tool_calls.length > 0) {
-          assistantMsg.tool_calls = msg.tool_calls;
+          assistantMsg.tool_calls = msg.tool_calls.map(({id,type,function:fn})=>({id,type,function:fn}));
           formatted.push(assistantMsg);
           continue;
         }
