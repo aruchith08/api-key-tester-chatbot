@@ -85,3 +85,16 @@ test('preview rejects executable expressions, embedded content and resource abus
     assert.throws(()=>compilePreview({'App.jsx':'export default function App(){return '+body+';}'}));
   }
 });
+
+import {propose,gitPatch} from '../src/changes.js';
+test('reviewed changes reject stale content, duplicates, traversal and entry deletion',()=>{
+  const edit={path:'src/test.js',before:null,after:'hello'};
+  const request=changes=>JSON.stringify({version:1,kind:'node',changes});
+  const result=propose(sampleNode,request([edit]));
+  assert.equal(parseProject(result.next).files[edit.path],'hello');
+  assert.throws(()=>propose(result.next,request([edit])));
+  for(const changes of [[edit,edit],[{...edit,path:'../bad'}],[{path:'index.js',before:parseProject(sampleNode).files['index.js'],after:null}]])assert.throws(()=>propose(sampleNode,request(changes)));
+  assert.match(gitPatch(sampleNode,result.next),/new file mode 100644/);
+  assert.match(gitPatch(result.next,sampleNode),/deleted file mode 100644/);
+  assert.throws(()=>gitPatch(sampleNode,sampleNode));
+});

@@ -1,3 +1,4 @@
+import Changes from './Changes.jsx';
 import LocalPreview from './LocalPreview.jsx';
 import Drafts from './Drafts.jsx';
 import Terminal from './Terminal.jsx';
@@ -92,6 +93,7 @@ export default function WebTools({kind}) {
   return <section><h2>{kind==='react'?'React preview':'Node.js execution'}</h2>
     <p>Import an ARH project from chat, review its files, then explicitly run it. The terminal edits local files. External React and Node engines require separate configuration.</p>
     <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}setLive(false);stop();const token=generation.current;try{const raw=await f.text();if(token!==generation.current)return;const imported=parseProject(raw);if(imported.kind!==kind)throw Error('Select the matching runtime.');replaceSource(JSON.stringify(imported));select('');setError('');}catch(err){if(token===generation.current)setError(err.message);}}}/></label>
+    <Changes source={source} apply={raw=>{setLive(false);stop();replaceSource(raw);select('');setError('');}}/>
     <Drafts kind={kind} source={source} restore={raw=>{setLive(false);stop();replaceSource(raw);select('');setError('');}}/>
     {kind==='react'&&<>
       <p>Local React supports a single App component, numeric React.useState, increment/decrement buttons, simple tags and local CSS. No arbitrary scripts, external packages or remote requests.</p>

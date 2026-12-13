@@ -527,6 +527,24 @@ try{
     await d.getByText('Local versions removed.',{exact:true}).waitFor();
     await editor.fill(original);
     }
+    {
+      await d.getByText('Review changes and export Git patch',{exact:true}).click();
+      await d.getByRole('button',{name:'Set checkpoint'}).click();
+      const proposal=d.getByLabel('Change proposal');
+      await proposal.fill(JSON.stringify({version:1,kind:'react',changes:[{path:'notes.txt',before:null,after:'reviewed'}]}));
+      await d.getByRole('button',{name:'Review proposal'}).click();
+      const apply=d.getByRole('button',{name:'Apply reviewed changes'});
+      d.once('dialog',dialog=>dialog.dismiss());await apply.click();
+      assert.equal(JSON.parse(await d.locator('#project-source').inputValue()).files['notes.txt'],undefined);
+      d.once('dialog',dialog=>dialog.accept());await apply.click();
+      assert.equal(JSON.parse(await d.locator('#project-source').inputValue()).files['notes.txt'],'reviewed');
+      const patch=d.waitForEvent('download');
+      await d.getByRole('button',{name:'Export Git patch'}).click();
+      assert.equal((await patch).suggestedFilename(),'workspace.patch');
+      await d.reload();
+      await d.getByRole('heading',{name:'React preview'}).waitFor();
+    }
+
     const fixture={version:1,kind:'react',files:{'App.jsx':'export default function App(){return null;}'}};
     await d.locator('input[type=file]').setInputFiles({name:'fixture.arhapp',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
     await d.waitForFunction(()=>document.querySelector('#project-source').value.includes('return null'));
