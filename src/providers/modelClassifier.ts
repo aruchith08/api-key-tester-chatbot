@@ -24,7 +24,7 @@ export function formatModelDisplayName(rawId: string, givenName?: string): strin
   }
 
   // Standardize common token formatting
-  const tokens = clean.split(/[-_.]+/).map((tok, idx) => {
+  const tokens = clean.split(/[-_.]+/).map((tok) => {
     const lower = tok.toLowerCase();
     if (/^\d+b$/i.test(tok)) return tok.toUpperCase();
     if (/^r\d+$/i.test(tok)) return tok.toUpperCase();

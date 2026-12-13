@@ -4,7 +4,7 @@ import type { VerificationStageStatus } from '../../types/verification';
 import { CheckCircle2, XCircle, Clock, Loader2, ShieldCheck, AlertTriangle, MinusCircle, RefreshCw } from 'lucide-react';
 
 export const SessionVerificationPanel: React.FC = () => {
-  const { sessionVerification, selectedProvider, resolvedStrategy } = useAppStore();
+  const { sessionVerification, resolvedStrategy } = useAppStore();
 
   if (!sessionVerification) {
     return (

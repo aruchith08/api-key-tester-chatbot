@@ -4,12 +4,18 @@
  * Provides standardized tool schemas for client-side autonomous sandbox execution.
  */
 
+export const CREATE_TEXT_ARTIFACT_TOOL_NAME = 'create_text_artifact';
+const ARTIFACT_DESCRIPTION = 'Create a downloadable plain-text source or data artifact without executing code. Supported extensions: txt, md, json, csv, tsv, mmd, py, js, ts, sql, css, arhapp, geojson, obj. Use at most 512 KiB and 8000 vertices for GeoJSON (Point, LineString, Polygon) or plain OBJ (v, f, l with positive indices). The user previews geometry manually in Data Workbench. Maximum 1 MB. For a reviewed workspace edit, offer a .json proposal with version 1, kind react or node, and changes array of {path,before,after}. Use exact original and replacement text, null for absence. Never infer unknown originals. User must paste, review and approve edits. For a React or Node project use .arhapp JSON: {"version":1,"kind":"react" or "node","files":{"App.jsx":"source"}} (Node requires index.js). User must import and approve execution in the separate workbench. Mermaid is source only.';
+const ARTIFACT_PROPERTIES = {
+  name: { type: 'string', description: 'A file name including the extension, without a path.' },
+  content: { type: 'string', description: 'Complete text content.' }
+};
 export const EXECUTE_PYTHON_TOOL_NAME = 'execute_python';
 
 export const EXECUTE_PYTHON_DESCRIPTION =
-  'Executes Python code in an isolated client-side WebAssembly sandbox with an in-memory virtual filesystem. ' +
-  'Supports libraries: docx (python-docx), openpyxl, pandas, matplotlib, reportlab, pydantic, sympy. ' +
-  'Any files written to disk (e.g. doc.save("output.docx"), plt.savefig("chart.png"), or open("data.csv", "w")) ' +
+  'Executes Python in a separately configured browser runtime after user approval. No API credentials are provided by the host. ' +
+  'Only reviewed bundled libraries are available; external package downloads are disabled. ' +
+  'Supported files written to the working directory (e.g. plt.savefig("chart.png") or open("data.csv", "w")) ' +
   'are automatically extracted as downloadable files for the user. Prints (stdout) and errors (stderr) are captured.';
 
 /**
@@ -32,7 +38,8 @@ export const OPENAI_AGENT_TOOLS = [
         required: ['code']
       }
     }
-  }
+  },
+  { type: 'function', function: { name: CREATE_TEXT_ARTIFACT_TOOL_NAME, description: ARTIFACT_DESCRIPTION, parameters: { type: 'object', properties: ARTIFACT_PROPERTIES, required: ['name', 'content'] } } }
 ];
 
 /**
@@ -52,7 +59,8 @@ export const ANTHROPIC_AGENT_TOOLS = [
       },
       required: ['code']
     }
-  }
+  },
+  { name: CREATE_TEXT_ARTIFACT_TOOL_NAME, description: ARTIFACT_DESCRIPTION, input_schema: { type: 'object', properties: ARTIFACT_PROPERTIES, required: ['name', 'content'] } }
 ];
 
 /**
@@ -74,7 +82,8 @@ export const GEMINI_AGENT_TOOLS = [
           },
           required: ['code']
         }
-      }
+      },
+      { name: CREATE_TEXT_ARTIFACT_TOOL_NAME, description: ARTIFACT_DESCRIPTION, parameters: { type: 'OBJECT', properties: { name: { type: 'STRING', description: ARTIFACT_PROPERTIES.name.description }, content: { type: 'STRING', description: ARTIFACT_PROPERTIES.content.description } }, required: ['name', 'content'] } }
     ]
   }
 ];

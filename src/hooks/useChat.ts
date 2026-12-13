@@ -3,7 +3,8 @@ import { useAppStore } from '../store/appStore';
 import { ProviderRegistry } from '../providers/registry';
 import { findExecutableFileScript } from '../utils/codeDetector';
 import { sandboxRunner } from '../sandbox/sandboxRunner';
-import { OPENAI_AGENT_TOOLS, parseToolArguments } from '../sandbox/agentTools';
+import { OPENAI_AGENT_TOOLS } from '../sandbox/agentTools';
+import { executeAgentTool, failedExecution } from '../sandbox/runtimeRegistry';
 import type { MessageAttachment, ToolCall } from '../types/chat';
 import { getRuntimeModelId } from '../types/provider';
 import { invalidateNvidiaCache } from '../providers/nvidia/nvidiaBuildCatalog';
@@ -13,7 +14,6 @@ export function useChat() {
     apiKey,
     selectedProvider,
     selectedModel,
-    messages,
     isGenerating,
     isAgentMode,
     addUserMessage,
@@ -120,6 +120,8 @@ export function useChat() {
         });
 
         let hadStreamError = false;
+        let receivedComplete = false;
+        let sawToolDelta = false;
 
         for await (const event of stream) {
           if (controller.signal.aborted) break;
@@ -145,6 +147,7 @@ export function useChat() {
             accumulatedThinking += event.content;
             updateAssistantMessage(assistantMsgId, accumulated, true, finalMetrics, accumulatedThinking, emittedToolCalls);
           } else if (event.type === 'tool_call_delta') {
+            sawToolDelta = true;
             if (useAppStore.getState().chatState !== 'streaming') {
               useAppStore.getState().setChatState('streaming');
             }
@@ -158,6 +161,7 @@ export function useChat() {
               setPerformanceMetrics({ ...finalMetrics });
             }
           } else if (event.type === 'complete') {
+            receivedComplete = true;
             finalMetrics = event.metrics || finalMetrics;
             if (event.toolCalls) {
               emittedToolCalls = event.toolCalls;
@@ -173,7 +177,7 @@ export function useChat() {
             }
 
             // If the provider doesn't support tools, fallback to standard generation on turn 1
-            if (turn === 1 && enableTools && (event.error.statusCode === 400 || /tool/i.test(event.error.message))) {
+            if (turn === 1 && enableTools && event.error.statusCode === 400 && /(?:unsupported|not support|not allowed|invalid tool)/i.test(event.error.message) && !accumulated && !accumulatedThinking && !sawToolDelta && !emittedToolCalls?.length) {
               console.warn('Tools not supported by model or endpoint, retrying in direct mode');
               enableTools = false;
               hadStreamError = true;
@@ -206,32 +210,39 @@ export function useChat() {
 
         if (controller.signal.aborted) break;
 
+        if (!receivedComplete) throw Error('Provider stream ended without completion; no tools executed.');
         // Finalize this assistant turn's text & tool calls
         updateAssistantMessage(assistantMsgId, accumulated, false, finalMetrics, accumulatedThinking, emittedToolCalls);
 
         // Check if model emitted tool calls
         if (emittedToolCalls && emittedToolCalls.length > 0) {
+          const generatedFiles: import('../types/chat').GeneratedFile[] = [];
           for (const toolCall of emittedToolCalls) {
-            if (toolCall.function.name === 'execute_python') {
-              const parsed = parseToolArguments(toolCall.function.arguments);
-              const scriptToRun = parsed.code || toolCall.function.arguments;
+            if (controller.signal.aborted) break;
+            {
+              const toolName = toolCall.function.name;
+              let scriptToRun = '';
+              try {
+                const args = JSON.parse(toolCall.function.arguments);
+                if (typeof args?.code === 'string') scriptToRun = args.code;
+              } catch { /* dispatcher returns a validation error */ }
 
               useAppStore.getState().setMessageExecution(assistantMsgId, {
                 status: 'running',
-                statusMessage: '⚡ Agent executing Python script in sandbox...',
+                statusMessage: 'Running ' + toolName + '…',
                 code: scriptToRun
               });
 
-              const result = await sandboxRunner.runPython(
-                scriptToRun,
-                (statusMessage) => {
+              const result = enableTools
+                ? await executeAgentTool(toolName, toolCall.function.arguments, controller.signal, (statusMessage) => {
                   useAppStore.getState().setMessageExecution(assistantMsgId, {
                     status: 'running',
                     statusMessage,
                     code: scriptToRun
                   });
-                }
-              );
+                })
+                : failedExecution('Agent tools are disabled.');
+              generatedFiles.push(...result.files);
 
               useAppStore.getState().setMessageExecution(assistantMsgId, {
                 status: result.success ? 'success' : 'error',
@@ -240,7 +251,7 @@ export function useChat() {
                 stdout: result.stdout,
                 stderr: result.stderr,
                 durationMs: result.durationMs,
-                files: result.files,
+                files: [...generatedFiles],
                 error: result.error
               });
 
@@ -248,7 +259,7 @@ export function useChat() {
               if (result.success) {
                 toolOutput = `Status: Success (${result.durationMs}ms)\nStandard Output:\n${result.stdout || '(no stdout output)'}`;
                 if (result.files && result.files.length > 0) {
-                  toolOutput += `\n\nGenerated files:\n${result.files.map(f => `- ${f.name} (${Math.round(f.size / 1024)} KB)`).join('\n')}\nFiles are saved and ready for download.`;
+                  toolOutput += `\n\nGenerated files:\n${result.files.map(f => `- ${f.name} (${Math.round(f.size / 1024)} KB)`).join('\n')}\nFiles are ready for download; the user may choose to save them locally.`;
                 }
               } else {
                 toolOutput = `Status: Failed (${result.durationMs}ms)\nError:\n${result.error || result.stderr || 'Execution failed'}\nStandard Output:\n${result.stdout || '(none)'}`;
@@ -268,7 +279,7 @@ export function useChat() {
         }
 
         // Autonomous in-browser sandbox execution fallback for code block file generation
-        const autoScript = findExecutableFileScript(accumulated);
+        const autoScript = enableTools && !controller.signal.aborted ? findExecutableFileScript(accumulated) : null;
         if (autoScript) {
           useAppStore.getState().setMessageExecution(assistantMsgId, {
             status: 'running',
@@ -276,7 +287,7 @@ export function useChat() {
             code: autoScript
           });
 
-          sandboxRunner.runPython(
+          await sandboxRunner.runPython(
             autoScript,
             (statusMessage) => {
               useAppStore.getState().setMessageExecution(assistantMsgId, {
@@ -284,7 +295,9 @@ export function useChat() {
                 statusMessage,
                 code: autoScript
               });
-            }
+            },
+            90_000,
+            controller.signal
           ).then((result) => {
             useAppStore.getState().setMessageExecution(assistantMsgId, {
               status: result.success ? 'success' : 'error',
@@ -307,6 +320,8 @@ export function useChat() {
             });
           });
         }
+
+        if (controller.signal.aborted) break;
 
         // Mark Chat PASSED
         updateVerificationStage('chat', {

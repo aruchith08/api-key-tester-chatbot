@@ -81,8 +81,8 @@ export function resolveConnectionStrategy(provider: ProviderDefinition): Resolve
       description: badgeDescription
     },
     privacyNotice: mode === 'RELAY_REQUIRED'
-      ? `DEFAULT ARH: No relay is deployed. No backend exists. Relay transport is an architectural abstraction. ${provider.name} requires a relay to bypass browser CORS and cannot currently complete requests through ARH until a relay is explicitly implemented.`
-      : `Your API key stays in this browser session and is sent directly from your browser to ${provider.name}. ARH does not store, log, or receive your key.`,
+      ? `ARH's legacy proxy is disabled. No authorized relay is configured. ${provider.name} may require an explicitly configured relay when direct browser requests fail. ARH never silently forwards your key through a proxy.`
+      : `Your key is sent directly from your browser to ${provider.name}. If you choose to save it, ARH keeps it in browser storage. No automatic server relay is used.`,
     caveats: caveats.length > 0 ? caveats : undefined
   };
 }

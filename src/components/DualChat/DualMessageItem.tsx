@@ -5,7 +5,7 @@ import type { DualChatMessage } from '../../types/chat';
 import { ThinkingBlock } from '../Chat/ThinkingBlock';
 import { parseThinking } from '../../utils/thinkingParser';
 import { DualMessageComparison } from './DualMessageComparison';
-import { Copy, Check, AlertCircle, Zap, Clock, ArrowLeft, ArrowRight, ArrowUp, User } from 'lucide-react';
+import { Copy, Check, AlertCircle, Zap, Clock, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 
 interface DualMessageItemProps {
   message: DualChatMessage;

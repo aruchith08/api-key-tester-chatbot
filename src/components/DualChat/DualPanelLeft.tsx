@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store/appStore';
-import { ProviderRegistry } from '../../providers/registry';
-import { ApiKeyStorage } from '../../services/apiKeyStorage';
 import { 
   Bot, 
   Cpu, 
   KeyRound, 
   Sliders, 
   ChevronDown, 
-  Sparkles, 
-  ShieldCheck, 
+
+
   Eye, 
   EyeOff,
   FileText

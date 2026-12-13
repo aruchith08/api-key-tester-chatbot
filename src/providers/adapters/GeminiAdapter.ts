@@ -3,8 +3,8 @@ import type { ProviderDefinition, ConnectionResult, AIModel, StreamEvent, ChatPa
 import type { AITransport } from '../transport';
 import { DirectTransport } from '../transport';
 import { normalizeError } from '../error-normalizer';
-import type { ChatMessage } from '../../types/chat';
-import { sanitizeUrl, sanitizeHeaders } from '../../utils/maskApiKey';
+import type { ChatMessage, ToolCall } from '../../types/chat';
+import { sanitizeUrl } from '../../utils/maskApiKey';
 import { classifyUniversalModel } from '../modelClassifier';
 import { getCachedModels, setCachedModels } from '../modelCache';
 import { SSEParser, type SSEParsedEvent } from '../../utils/sseParser';
@@ -137,11 +137,36 @@ export class GeminiAdapter implements AIProviderAdapter {
     return models;
   }
 
-  protected formatContents(messages: ChatMessage[]): any[] {
+  protected formatContents(messages: ChatMessage[], model?:string): any[] {
     const contents: any[] = [];
-
+    const pending=new Map<string,{name:string;nativeId?:string}>();
     for (const msg of messages) {
-      if (msg.role === 'assistant' && !msg.content) continue;
+      if (msg.role==='system') continue;
+      if (msg.role==='assistant' && !msg.content && !msg.tool_calls?.length) continue;
+      if (msg.role==='tool') {
+        const call=pending.get(msg.tool_call_id||'');
+        if(!call)throw Error('Missing matching Gemini tool call');
+        pending.delete(msg.tool_call_id!);
+        const part={functionResponse:{name:call.name,...(call.nativeId?{id:call.nativeId}:{}),response:{result:msg.content}}};
+        const last=contents.at(-1);
+        if(last?.role==='user'&&last.parts.every((p:any)=>p.functionResponse))last.parts.push(part);
+        else contents.push({role:'user',parts:[part]});
+        continue;
+      }
+      if(pending.size)throw Error('Missing Gemini tool results before next message');
+      if(msg.role==='assistant'&&msg.tool_calls?.length){
+        const native=msg.tool_calls[0].geminiReplay;
+        if(!native||native.providerId!==this.provider.id||native.model!==model)throw Error('Native Gemini tool history is unavailable for this provider/model; start a new chat');
+        const nativeCalls=native.parts.filter(p=>p.functionCall);
+        if(nativeCalls.length!==msg.tool_calls.length)throw Error('Gemini tool history mismatch');
+        for(let i=0;i<msg.tool_calls.length;i++){
+          const tc=msg.tool_calls[i],fc=nativeCalls[i].functionCall!;
+          if(fc.name!==tc.function.name||JSON.stringify(fc.args)!==tc.function.arguments||pending.has(tc.id))throw Error('Gemini tool history mismatch');
+          pending.set(tc.id,{name:fc.name,nativeId:fc.id});
+        }
+        contents.push({role:'model',parts:structuredClone(native.parts)});
+        continue;
+      }
 
       const role = msg.role === 'assistant' ? 'model' : 'user';
       const parts: any[] = [];
@@ -171,6 +196,7 @@ export class GeminiAdapter implements AIProviderAdapter {
       }
     }
 
+    if(pending.size)throw Error('Incomplete Gemini tool history');
     return contents;
   }
 
@@ -179,14 +205,12 @@ export class GeminiAdapter implements AIProviderAdapter {
     const url = `${this.provider.baseUrl}/models/${model}:generateContent?key=${params.apiKey}`;
 
     const payload: any = {
-      contents: this.formatContents(params.messages)
+      contents: this.formatContents(params.messages,model)
     };
 
-    if (params.systemPrompt) {
-      payload.systemInstruction = {
-        parts: [{ text: params.systemPrompt }]
-      };
-    }
+    const system=[params.systemPrompt,...params.messages.filter(m=>m.role==='system').map(m=>m.content)].filter(Boolean).join('\n\n');
+    if(system)payload.systemInstruction={parts:[{text:system}]};
+    if(params.maxTokens!==undefined||params.temperature!==undefined)payload.generationConfig={...(params.maxTokens!==undefined?{maxOutputTokens:params.maxTokens}:{}),...(params.temperature!==undefined?{temperature:params.temperature}:{})};
 
     const startTime = Date.now();
     if (params.onRequestInspector) {
@@ -227,20 +251,24 @@ export class GeminiAdapter implements AIProviderAdapter {
     const url = `${this.provider.baseUrl}/models/${model}:streamGenerateContent?alt=sse&key=${params.apiKey}`;
 
     const payload: any = {
-      contents: this.formatContents(params.messages)
+      contents: this.formatContents(params.messages,model)
     };
 
-    if (params.systemPrompt) {
-      payload.systemInstruction = {
-        parts: [{ text: params.systemPrompt }]
-      };
-    }
+    const system=[params.systemPrompt,...params.messages.filter(m=>m.role==='system').map(m=>m.content)].filter(Boolean).join('\n\n');
+    if(system)payload.systemInstruction={parts:[{text:system}]};
+    if(params.maxTokens!==undefined||params.temperature!==undefined)payload.generationConfig={...(params.maxTokens!==undefined?{maxOutputTokens:params.maxTokens}:{}),...(params.temperature!==undefined?{temperature:params.temperature}:{})};
 
+    if(params.tools?.length)payload.tools=[{functionDeclarations:params.tools.map(t=>({name:t.function.name,description:t.function.description,parameters:t.function.parameters}))}];
     const requestStartTime = Date.now();
     let firstTokenTime: number | null = null;
     let fullText = '';
     let usageMetadata: any = null;
     let finishReason: string | undefined;
+    const nativeParts:NonNullable<ToolCall['geminiReplay']>['parts']=[];
+    const calls:ToolCall[]=[];
+    const ids=new Set<string>();
+    let nativeBytes=0;
+    let unsupportedPart=false;
 
     if (params.onRequestInspector) {
       params.onRequestInspector({
@@ -259,6 +287,7 @@ export class GeminiAdapter implements AIProviderAdapter {
       if (event.isDone) return eventsToYield;
       const data = event.parsedData;
       if (!data) return eventsToYield;
+      if(data.error)throw Error(data.error.message||'Gemini stream error');
 
       if (data.usageMetadata) {
         usageMetadata = data.usageMetadata;
@@ -277,6 +306,22 @@ export class GeminiAdapter implements AIProviderAdapter {
 
       const parts = candidate?.content?.parts || [];
       for (const p of parts) {
+        if(params.tools?.length){
+          nativeBytes+=JSON.stringify(p).length;
+          if(nativeBytes>4000000||nativeParts.length>=4096)throw Error('Gemini tool history exceeds limit');
+          if(Object.keys(p).some(k=>!['text','thought','thoughtSignature','functionCall'].includes(k)))unsupportedPart=true;
+          nativeParts.push(structuredClone(p));
+        }
+        if(p.functionCall){
+          const f=p.functionCall;
+          if(!params.tools?.length||calls.length>=16||typeof f.name!=='string'||!f.name||!f.args||typeof f.args!=='object'||Array.isArray(f.args)||f.partialArgs||f.willContinue||Object.keys(f).some(k=>!['name','args','id'].includes(k)))throw Error('Unsupported or incomplete Gemini function call');
+          const args=JSON.stringify(f.args);
+          if(args.length>1100000)throw Error('Gemini function arguments exceed limit');
+          const id=typeof f.id==='string'&&f.id?f.id:'arh-gemini-'+crypto.randomUUID();
+          if(ids.has(id))throw Error('Duplicate Gemini function call ID');
+          ids.add(id);
+          calls.push({id,type:'function',function:{name:f.name,arguments:args}});
+        }
         if (p.thought && p.text) {
           eventsToYield.push({
             type: 'thinking',
@@ -324,6 +369,11 @@ export class GeminiAdapter implements AIProviderAdapter {
           yield out;
         }
       }
+      if(calls.length){
+        if(params.signal?.aborted)return;
+        if(finishReason!=='STOP'||unsupportedPart)throw Error('Incomplete or unsupported Gemini tool response; no tool executed');
+        calls[0].geminiReplay={providerId:this.provider.id,model,parts:nativeParts};
+      }
     } catch (err: any) {
       const norm = err.normalized || normalizeError(err, err.status, this.provider.name, model);
       yield { type: 'error', error: norm };
@@ -356,10 +406,12 @@ export class GeminiAdapter implements AIProviderAdapter {
       });
     }
 
+    if(calls.length)yield {type:'tool_calls',toolCalls:calls};
     yield {
       type: 'complete',
       finishReason: finishReason || 'STOP',
-      metrics
+      metrics,
+      ...(calls.length?{toolCalls:calls}:{})
     };
   }
 }

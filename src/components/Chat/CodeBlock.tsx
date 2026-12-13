@@ -27,15 +27,17 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   const [copied, setCopied] = useState(false);
 
   const cleanLang = language.toLowerCase().replace(/^language-/, '');
-  const grammar = Prism.languages[cleanLang] || Prism.languages.javascript || Prism.languages.clike;
+  const grammar = Object.hasOwn(Prism.languages, cleanLang) ? Prism.languages[cleanLang] : undefined;
 
-  let highlighted = code;
+  // Never pass raw provider text to an HTML sink, including on Prism failure.
+  // Large blocks use React's escaped text path rather than expensive highlighting.
+  let highlighted: string | null = null;
   try {
-    if (grammar) {
+    if (grammar && code.length <= 100_000) {
       highlighted = Prism.highlight(code, grammar, cleanLang);
     }
-  } catch (err) {
-    highlighted = code;
+  } catch {
+    highlighted = null;
   }
 
   const handleCopy = async () => {
@@ -93,10 +95,9 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
       {/* Code Content */}
       <div className="p-3.5 overflow-x-auto leading-relaxed text-[#f2f4f1]">
         <pre className="!bg-transparent !p-0 !m-0">
-          <code 
-            className={`language-${cleanLang}`}
-            dangerouslySetInnerHTML={{ __html: highlighted }}
-          />
+          {highlighted === null
+            ? <code className={`language-${cleanLang}`}>{code}</code>
+            : <code className={`language-${cleanLang}`} dangerouslySetInnerHTML={{ __html: highlighted }} />}
         </pre>
       </div>
     </div>

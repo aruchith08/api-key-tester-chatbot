@@ -1,0 +1,26 @@
+{
+  "name": "arh-isolated-workbench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 8789",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 8789",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@codesandbox/sandpack-react": "2.20.0",
+    "@webcontainer/api": "1.6.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "pdfjs-dist": "6.5.438",
+    "mermaid": "12.4.1",
+    "@duckdb/duckdb-wasm": "1.32.0",
+    "@electric-sql/pglite": "0.6.3",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.2"
+  }
+}

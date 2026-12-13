@@ -3,7 +3,7 @@ import type { ProviderDefinition, ConnectionResult, AIModel, StreamEvent, ChatPa
 import type { AITransport } from '../transport';
 import { DirectTransport } from '../transport';
 import { normalizeError } from '../error-normalizer';
-import type { ChatMessage, ToolCall } from '../../types/chat';
+import type { ChatMessage } from '../../types/chat';
 import { sanitizeHeaders } from '../../utils/maskApiKey';
 import {
   classifyNvidiaModel,
@@ -385,7 +385,7 @@ export class OpenAICompatibleAdapter implements AIProviderAdapter {
           assistantMsg.reasoning_content = msg.thinking;
         }
         if (msg.tool_calls && msg.tool_calls.length > 0) {
-          assistantMsg.tool_calls = msg.tool_calls;
+          assistantMsg.tool_calls = msg.tool_calls.map(({id,type,function:fn})=>({id,type,function:fn}));
           formatted.push(assistantMsg);
           continue;
         }
@@ -642,6 +642,17 @@ export class OpenAICompatibleAdapter implements AIProviderAdapter {
         const yielded = processEvent(ev);
         for (const out of yielded) {
           yield out;
+        }
+      }
+      if(toolCallsMap.size){
+        if(params.signal?.aborted)return;
+        if(!params.tools?.length||finishReason!=='tool_calls'||toolCallsMap.size>16)throw Error('Incomplete or unsolicited tool response; no tool executed');
+        const seen=new Set<string>();
+        for(const call of toolCallsMap.values()){
+          if(!call.id||!call.name||seen.has(call.id)||call.arguments.length>1100000)throw Error('Invalid tool call');
+          seen.add(call.id);
+          const input=JSON.parse(call.arguments);
+          if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid tool arguments');
         }
       }
     } catch (err: any) {

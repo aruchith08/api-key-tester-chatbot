@@ -7,13 +7,13 @@ import type { StoredApiKey } from '../../types/storage';
 import { 
   KeyRound, 
   Database, 
-  Sparkles, 
+
   X, 
   Loader2, 
   CheckCircle2, 
   AlertCircle, 
   ArrowRight,
-  ShieldCheck,
+
   Zap,
   Sliders
 } from 'lucide-react';
@@ -180,8 +180,9 @@ export const DualApiKeyModal: React.FC<DualApiKeyModalProps> = ({
       ApiKeyStorage.save({
         providerId: provider.id,
         apiKey: rawKey,
-        nickname: `${provider.name} (${slotName})`,
-        target: 'localStorage',
+        name: `${provider.name} (${slotName})`,
+        providerName: provider.name,
+        storageTarget: 'localStorage',
         lastStatus: 'valid',
         lastLatencyMs: result.latencyMs
       });

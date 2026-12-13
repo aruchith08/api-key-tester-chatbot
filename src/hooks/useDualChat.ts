@@ -21,7 +21,6 @@ export function useDualChat() {
     dualSystemPromptB,
     dualTemperatureA,
     dualTemperatureB,
-    dualMessages,
     isDualGenerating,
     autoChatState,
     autoChatTurnLimit,
@@ -44,6 +43,7 @@ export function useDualChat() {
   } = useAppStore();
 
   const activeAbortControllerRef = useRef<AbortController | null>(null);
+  const autoLoopRef = useRef<symbol | null>(null);
 
   const resolveSlotContext = useCallback((slot: 'A' | 'B') => {
     const provider = slot === 'A' ? dualProviderA : dualProviderB;
@@ -109,7 +109,7 @@ export function useDualChat() {
 
     // Always read from live store snapshot to avoid stale closure state
     const liveState = useAppStore.getState();
-    const currentDualMessages = liveState.dualMessages;
+    const currentDualMessages = liveState.dualMessages.filter(message => !message.isStreaming && !message.error);
     const shareContext = liveState.dualShareContext;
 
     const relevantMessages = shareContext
@@ -246,8 +246,8 @@ export function useDualChat() {
         temperature,
         signal,
         onMetrics: (metrics) => {
-          if (metrics.ttftMs && !ttftRecorded) {
-            ttftMs = metrics.ttftMs;
+          if (metrics.timeToFirstTokenMs && !ttftRecorded) {
+            ttftMs = metrics.timeToFirstTokenMs;
             ttftRecorded = true;
           }
         }
@@ -311,7 +311,7 @@ export function useDualChat() {
           totalDurationMs
         }
       });
-      return true;
+      return !signal.aborted;
     } catch (err: any) {
       if (signal.aborted) {
         updateDualMessage(placeholderId, { isStreaming: false });
@@ -351,8 +351,10 @@ export function useDualChat() {
     try {
       await streamSlot('A', controller.signal);
     } finally {
-      setDualGenerating(false, null);
-      activeAbortControllerRef.current = null;
+      if (activeAbortControllerRef.current === controller) {
+        setDualGenerating(false, null);
+        activeAbortControllerRef.current = null;
+      }
     }
   }, [isDualGenerating, autoChatState, setAutoChatState, addDualUserMessage, setDualGenerating, streamSlot]);
 
@@ -373,8 +375,10 @@ export function useDualChat() {
     try {
       await streamSlot('B', controller.signal);
     } finally {
-      setDualGenerating(false, null);
-      activeAbortControllerRef.current = null;
+      if (activeAbortControllerRef.current === controller) {
+        setDualGenerating(false, null);
+        activeAbortControllerRef.current = null;
+      }
     }
   }, [isDualGenerating, autoChatState, setAutoChatState, addDualUserMessage, setDualGenerating, streamSlot]);
 
@@ -398,14 +402,16 @@ export function useDualChat() {
         streamSlot('B', controller.signal)
       ]);
     } finally {
-      setDualGenerating(false, null);
-      activeAbortControllerRef.current = null;
+      if (activeAbortControllerRef.current === controller) {
+        setDualGenerating(false, null);
+        activeAbortControllerRef.current = null;
+      }
     }
   }, [isDualGenerating, autoChatState, setAutoChatState, addDualUserMessage, setDualGenerating, streamSlot]);
 
   // 4. Automatic AI-to-AI Conversation Loop
   const startAutoConversation = useCallback(async (starterPrompt?: string) => {
-    if (isDualGenerating) return;
+    if (useAppStore.getState().isDualGenerating || autoLoopRef.current) return;
 
     const { 
       dualProviderA, 
@@ -453,9 +459,13 @@ export function useDualChat() {
     }
 
     setDualAwaitingApproval(false);
-    setAutoChatState('running');
-    let currentTurn = autoChatCurrentTurn || 0;
+    const loop = Symbol('auto-conversation');
+    autoLoopRef.current = loop;
     const limit = autoChatTurnLimit || 10;
+    let currentTurn = useAppStore.getState().autoChatState === 'paused' ? Math.min(autoChatCurrentTurn || 0, limit) : 0;
+    setAutoChatCurrentTurn(currentTurn);
+    setAutoChatState('running');
+    try {
 
     // Determine who speaks next based on the latest completed message in the transcript
     const lastCompletedMsg = useAppStore.getState().dualMessages
@@ -477,12 +487,9 @@ export function useDualChat() {
     // Run sequentially: one AI responds completely before the other begins
     while (currentTurn < limit) {
       const liveState = useAppStore.getState().autoChatState;
-      if (liveState !== 'running') {
+      if (liveState !== 'running' || autoLoopRef.current !== loop) {
         break;
       }
-
-      currentTurn += 1;
-      setAutoChatCurrentTurn(currentTurn);
 
       const controller = new AbortController();
       activeAbortControllerRef.current = controller;
@@ -493,18 +500,19 @@ export function useDualChat() {
         // Await full completion of the current AI's response
         success = await streamSlot(nextSpeaker, controller.signal);
       } finally {
-        setDualGenerating(false, null);
-        activeAbortControllerRef.current = null;
+        if (activeAbortControllerRef.current === controller) {
+          setDualGenerating(false, null);
+          activeAbortControllerRef.current = null;
+        }
       }
 
-      if (controller.signal.aborted) {
-        break;
-      }
-
-      if (!success && useAppStore.getState().dualStopOnError) {
+      if (autoLoopRef.current !== loop || useAppStore.getState().autoChatState !== 'running') break;
+      if (controller.signal.aborted || (!success && useAppStore.getState().dualStopOnError)) {
         setAutoChatState('idle');
         break;
       }
+      currentTurn += 1;
+      setAutoChatCurrentTurn(currentTurn);
 
       // Alternate to the other AI for the next turn
       nextSpeaker = nextSpeaker === 'A' ? 'B' : 'A';
@@ -523,13 +531,18 @@ export function useDualChat() {
       }
     }
 
-    if (currentTurn >= limit) {
+    if (autoLoopRef.current === loop && useAppStore.getState().autoChatState === 'running' && currentTurn >= limit) {
       setDualAwaitingApproval(false);
       setAutoChatState('idle');
       showNotification(`Completed ${limit} conversation turns between AI 1 and AI 2.`);
     }
+    } finally {
+      if (autoLoopRef.current === loop) {
+        autoLoopRef.current = null;
+        if (useAppStore.getState().autoChatState === 'running') setAutoChatState('idle');
+      }
+    }
   }, [
-    isDualGenerating,
     autoChatCurrentTurn,
     autoChatTurnLimit,
     dualStartingModel,
@@ -569,12 +582,15 @@ export function useDualChat() {
 
       await streamSlot(first, controller.signal);
     } finally {
-      setDualGenerating(false, null);
-      activeAbortControllerRef.current = null;
+      if (activeAbortControllerRef.current === controller) {
+        setDualGenerating(false, null);
+        activeAbortControllerRef.current = null;
+      }
     }
   }, [isDualGenerating, addDualUserMessage, setDualGenerating, streamSlot]);
 
   const pauseAutoConversation = useCallback(() => {
+    autoLoopRef.current = null;
     setAutoChatState('paused');
     if (activeAbortControllerRef.current) {
       activeAbortControllerRef.current.abort();
@@ -588,6 +604,7 @@ export function useDualChat() {
 
   const stopAutoConversation = useCallback(() => {
     setDualAwaitingApproval(false);
+    autoLoopRef.current = null;
     setAutoChatState('idle');
     setAutoChatCurrentTurn(0);
     if (activeAbortControllerRef.current) {
@@ -597,6 +614,7 @@ export function useDualChat() {
   }, [setDualAwaitingApproval, setAutoChatState, setAutoChatCurrentTurn, setDualGenerating]);
 
   const stopGeneration = useCallback(() => {
+    autoLoopRef.current = null;
     if (activeAbortControllerRef.current) {
       activeAbortControllerRef.current.abort();
     }

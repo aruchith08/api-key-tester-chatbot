@@ -1,0 +1,122 @@
+name: ARH runtime verification
+on:
+  push:
+    branches: [arh/runtime-expansion]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arh-runtime-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    if: github.event_name != 'pull_request' || github.head_ref != 'arh/runtime-expansion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: node scripts/verify-runtime-expansion.mjs --quick
+  build:
+    if: github.event_name != 'pull_request' || github.head_ref != 'arh/runtime-expansion'
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '26']
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build, check types, run regressions and audit
+        run: node scripts/verify-runtime-expansion.mjs --install
+      - name: Preserve verification report and candidate lockfile
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arh-verification-node-${{ matrix.node }}
+          path: |
+            .arh-verification/report.json
+            package-lock.json
+            workbench/package-lock.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+  browser:
+    if: github.event_name != 'pull_request' || github.head_ref != 'arh/runtime-expansion'
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Install locked app and workbench dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix workbench --no-audit --no-fund
+      - name: Provision isolated test assets
+        run: |
+          node scripts/install-browser-deps.mjs "$RUNNER_TEMP/arh-browser"
+          node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps ${{ matrix.engine }}
+          node scripts/copy-pyodide-core.mjs "$RUNNER_TEMP/arh-browser"
+      - name: Provision verified NumPy and local OCR assets
+        env:
+          ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
+        run: node scripts/provision-runtime-assets.mjs
+      - name: Build workbench fixtures
+        working-directory: workbench
+        run: |
+          VITE_ARH_WORKBENCH_MODE=web npm run build -- --outDir dist-web
+          VITE_ARH_WORKBENCH_MODE=data npm run build -- --outDir dist-data
+      - name: Execute browser integration tests
+        env:
+          ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
+          ARH_BROWSER_ENGINE: ${{ matrix.engine }}
+        run: node scripts/browser-runtime-check.mjs
+      - name: Prepare static release inputs (no deploy)
+        if: matrix.engine == 'chromium'
+        env:
+          ARH_RELEASE_APP_ORIGIN: https://app.example
+          ARH_RELEASE_PYTHON_ORIGIN: https://python.example
+          ARH_RELEASE_WEB_ORIGIN: https://web.example
+          ARH_RELEASE_DATA_ORIGIN: https://data.example
+        run: |
+          node scripts/prepare-runtime-release.mjs
+          node scripts/prepare-vercel-runtime.mjs
+      - name: Preserve release manifest
+        if: matrix.engine == 'chromium'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arh-static-release-manifest
+          path: |
+            .arh-verification/runtime-release/release-manifest.json
+            .arh-verification/vercel-runtime/*/.vercel/output/config.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve browser report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arh-browser-verification-${{ matrix.engine }}
+          path: .arh-verification/browser-report.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

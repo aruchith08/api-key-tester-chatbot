@@ -26,6 +26,8 @@ export interface CodeExecutionState {
 }
 
 export interface ToolCall {
+  /** Opaque native tool-turn replay; only the originating Gemini adapter consumes this. */
+  geminiReplay?: {providerId:string;model:string;parts:{text?:string;thought?:boolean;thoughtSignature?:string;functionCall?:{name:string;args:Record<string,unknown>;id?:string}}[]};
   id: string;
   type: 'function';
   function: {

@@ -155,8 +155,8 @@ export const DualMessageComparison: React.FC<DualMessageComparisonProps> = ({ me
 
       {/* Side-by-side Response Comparison */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 items-stretch">
-        <DualResponsePane slot="A" response={message.responseA} />
-        <DualResponsePane slot="B" response={message.responseB} />
+        {message.responseA && <DualResponsePane slot="A" response={message.responseA} />}
+        {message.responseB && <DualResponsePane slot="B" response={message.responseB} />}
       </div>
     </div>
   );

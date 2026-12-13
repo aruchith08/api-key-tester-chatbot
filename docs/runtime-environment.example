@@ -1,0 +1,4 @@
+# Merge into main app .env.local for local tests. Not credentials.
+VITE_ARH_RUNTIME_URL=http://127.0.0.1:8788/
+VITE_ARH_WEB_WORKBENCH_URL=http://127.0.0.1:8789/
+VITE_ARH_DATA_WORKBENCH_URL=http://127.0.0.1:8790/

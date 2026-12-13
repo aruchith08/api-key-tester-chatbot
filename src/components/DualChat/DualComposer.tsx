@@ -86,6 +86,7 @@ export const DualComposer: React.FC<DualComposerProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || isGenerating || disabled || autoChatState !== 'idle') return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       heldArrowRef.current = e.key;
     }
@@ -93,23 +94,11 @@ export const DualComposer: React.FC<DualComposerProps> = ({
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       const trimmed = text.trim();
-      if (!trimmed && attachments.length === 0 && dualInteractionMode !== 'conversation') {
-        return;
-      }
-
-      if (heldArrowRef.current === 'ArrowLeft' && trimmed) {
-        onSendAI1(trimmed, attachments);
-        clearComposer();
-        return;
-      }
-
-      if (heldArrowRef.current === 'ArrowRight' && trimmed) {
-        onSendAI2(trimmed, attachments);
-        clearComposer();
-        return;
-      }
-
-      handlePrimaryAction();
+      if (e.repeat || (!trimmed && attachments.length === 0)) return;
+      if (heldArrowRef.current === 'ArrowLeft') onSendAI1(trimmed, attachments);
+      else if (heldArrowRef.current === 'ArrowRight') onSendAI2(trimmed, attachments);
+      else onSendBoth(trimmed, attachments);
+      clearComposer();
     }
   };
 

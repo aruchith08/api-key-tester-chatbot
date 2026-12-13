@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Plus, Mic, MicOff, ArrowUp, Zap, ChevronDown, Paperclip, Image as ImageIcon, X, Bot } from 'lucide-react';
+import { Plus, MicOff, ArrowUp, Paperclip, Image as ImageIcon, X, Bot } from 'lucide-react';
+import { SavedFiles } from './SavedFiles';
+import { WorkbenchLink } from './WorkbenchLink';
+import { CapabilityLab } from './CapabilityLab';
 import { useAppStore } from '../../store/appStore';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import type { MessageAttachment } from '../../types/chat';
@@ -119,7 +122,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
     const file = files[0];
     
     // Check vision support if image
-    if (type === 'image' && selectedProvider && !selectedProvider.supportsVision) {
+    if (type === 'image' && selectedProvider && !(selectedModel?.supportsVision ?? selectedModel?.capabilities.vision ?? selectedProvider.capabilities.vision)) {
       showNotification('The selected provider/model does not currently support image input.');
       e.target.value = '';
       return;
@@ -149,6 +152,18 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
 
   return (
     <div className={`w-full mx-auto transition-all duration-300 ${compact ? 'max-w-[710px] px-2 sm:px-4' : 'max-w-[710px]'}`}>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" aria-pressed={isAgentMode} onClick={() => {
+          if (!isAgentMode && !window.confirm('Agent Mode may request Python execution on the dedicated runtime. Each Python run requires approval. Never include API keys in code. Continue?')) return;
+          setAgentMode(!isAgentMode);
+        }} className="inline-flex min-h-11 items-center gap-1.5 px-2 rounded-lg text-xs text-neutral-300 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
+          <Bot className="w-4 h-4" aria-hidden="true" />
+          {isAgentMode ? 'Agent on' : 'Agent off'}
+        </button>
+        <SavedFiles />
+        <WorkbenchLink />
+        <CapabilityLab />
+      </div>
       <div
         className={`relative bg-[#151817] border border-[#4d5551] hover:border-[#626d68] focus-within:border-[#58e6a9]/70 transition-all duration-200 shadow-[0_20px_50px_rgba(0,0,0,0.55)] ${
           compact ? 'rounded-[18px]' : 'rounded-[20px]'
@@ -280,6 +295,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
                   type="button"
                   onClick={() => {
                     const next = !isAgentMode;
+                    if (next && !window.confirm('Agent Mode may request Python execution on the dedicated runtime. Each Python run requires approval. Never include API keys in code. Continue?')) return;
                     setAgentMode(next);
                     showNotification(next ? '🤖 Agent Mode enabled' : '💬 Direct Mode enabled');
                     setIsAttachmentOpen(false);

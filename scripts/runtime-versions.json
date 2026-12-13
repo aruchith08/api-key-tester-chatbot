@@ -1,0 +1,5 @@
+{
+  "playwright": "1.66.0",
+  "pyodide": "314.0.8",
+  "@tesseract.js-data/eng": "1.0.0"
+}

@@ -51,4 +51,33 @@ export async function runGeminiAdapterTests(server: any, assert: (cond: boolean,
   const fallbackModels = await adapter.getModels('AIzaSyDummyKey');
   assert(fallbackModels.length > 0, 'Gemini returns fallback models when network is unavailable');
   assert(fallbackModels.some((m: any) => m.id === 'gemini-1.5-flash'), 'Fallback models contain gemini-1.5-flash');
+
+  // Native generateContent function calling: synthetic wire fixtures only.
+  const requests:any[]=[];
+  const parts=[{text:'',thoughtSignature:'opaque-text-signature'},{functionCall:{name:'arh_probe_echo',args:{value:42},id:'native-a'},thoughtSignature:'opaque-call-signature'},{functionCall:{name:'arh_probe_echo',args:{value:43}}}];
+  const chunks:any[]=[{candidates:[{content:{role:'model',parts:[parts[0],parts[1]]}}]},{candidates:[{content:{role:'model',parts:[parts[2]]},finishReason:'STOP'}]}];
+  const transport={async *stream(req:any){requests.push(req);for(const c of chunks)yield 'data: '+JSON.stringify(c)+'\n\n';}};
+  const native=new GeminiAdapter(geminiDef,transport as any);
+  const tools=[{type:'function',function:{name:'arh_probe_echo',description:'Fixture',parameters:{type:'object',properties:{value:{type:'integer'}},required:['value']}}}];
+  const params={apiKey:'DUMMY_NATIVE_ONLY',model:'fixture-gemini',messages:[{id:'u',role:'user',content:'Echo',timestamp:0}],tools,maxTokens:128,temperature:0};
+  const collect=async()=>{const output:any[]=[];for await(const e of native.streamChat(params as any))output.push(e);return output;};
+  let output=await collect();
+  const calls=output.find(e=>e.type==='tool_calls')?.toolCalls;
+  assert(requests[0].body.tools[0].functionDeclarations[0].name==='arh_probe_echo','Gemini native declaration translated');
+  assert(requests[0].body.generationConfig.maxOutputTokens===128&&requests[0].body.generationConfig.temperature===0,'Gemini probe budget and temperature forwarded');
+  assert(calls?.length===2&&calls[0].id==='native-a'&&JSON.parse(calls[1].function.arguments).value===43,'Gemini parallel native calls reconstructed');
+  const history=[...params.messages,{id:'a',role:'assistant',content:'',tool_calls:calls,timestamp:1},{id:'r1',role:'tool',tool_call_id:calls[0].id,content:'Status: Success',timestamp:2},{id:'r2',role:'tool',tool_call_id:calls[1].id,content:'Status: Failed',timestamp:3}];
+  const replay=(native as any).formatContents(history,params.model);
+  assert(JSON.stringify(replay[1].parts)===JSON.stringify(parts),'Gemini preserves original signed and unsigned parts in exact order');
+  assert(replay[2].parts.length===2&&replay[2].parts[0].functionResponse.id==='native-a'&&!('id' in replay[2].parts[1].functionResponse),'Gemini groups function results and preserves optional native IDs');
+  let rejected=false;try{(native as any).formatContents(history,'different-model');}catch{rejected=true;}
+  assert(rejected,'Gemini rejects native replay across models');
+  chunks[1].candidates[0].finishReason='MAX_TOKENS';
+  output=await collect();
+  assert(output.some(e=>e.type==='error')&&!output.some(e=>e.type==='tool_calls'),'Gemini truncated tool response cannot execute');
+  chunks[1].candidates[0].finishReason='STOP';
+  chunks[1].candidates[0].content.parts[0]={functionCall:{name:'arh_probe_echo',args:{},willContinue:true}};
+  output=await collect();
+  assert(output.some(e=>e.type==='error')&&!output.some(e=>e.type==='tool_calls'),'Gemini partial argument protocol fails closed');
+
 }

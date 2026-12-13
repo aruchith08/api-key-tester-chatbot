@@ -3,7 +3,7 @@ import type { ProviderDefinition, ConnectionResult, AIModel, StreamEvent, ChatPa
 import type { AITransport } from '../transport';
 import { DirectTransport } from '../transport';
 import { normalizeError } from '../error-normalizer';
-import type { ChatMessage } from '../../types/chat';
+import type { ChatMessage, ToolCall } from '../../types/chat';
 import { sanitizeHeaders } from '../../utils/maskApiKey';
 import { classifyUniversalModel } from '../modelClassifier';
 import { getCachedModels, setCachedModels } from '../modelCache';
@@ -249,7 +249,25 @@ export class AnthropicAdapter implements AIProviderAdapter {
   protected formatMessages(messages: ChatMessage[]): any[] {
     const formatted: any[] = [];
     for (const msg of messages) {
-      if (msg.role === 'system' || (msg.role === 'assistant' && !msg.content)) continue;
+      if (msg.role === 'system' || (msg.role === 'assistant' && !msg.content && !msg.tool_calls?.length)) continue;
+      if (msg.role === 'tool') {
+        if (!msg.tool_call_id) throw Error('Missing tool result ID');
+        const block = {type:'tool_result',tool_use_id:msg.tool_call_id,content:msg.content,is_error:msg.content.startsWith('Status: Failed')};
+        const previous = formatted.at(-1);
+        if (previous?.role === 'user' && Array.isArray(previous.content) && previous.content.every((b:any)=>b.type==='tool_result')) previous.content.push(block);
+        else formatted.push({role:'user',content:[block]});
+        continue;
+      }
+      if (msg.role === 'assistant' && msg.tool_calls?.length) {
+        const content:any[] = msg.content ? [{type:'text',text:msg.content}] : [];
+        for (const call of msg.tool_calls) {
+          const input=JSON.parse(call.function.arguments);
+          if (!input || typeof input!=='object' || Array.isArray(input)) throw Error('Invalid tool input');
+          content.push({type:'tool_use',id:call.id,name:call.function.name,input});
+        }
+        formatted.push({role:'assistant',content});
+        continue;
+      }
 
       if (msg.role === 'user' && msg.attachments && msg.attachments.length > 0) {
         const content: any[] = [];
@@ -319,7 +337,7 @@ export class AnthropicAdapter implements AIProviderAdapter {
     if (params.onResponseInspector) {
       params.onResponseInspector({
         status: res.status,
-        statusText: res.statusText,
+        statusText: res.ok ? 'OK' : 'Error',
         headers: sanitizeHeaders(res.headers),
         body: res.data,
         timestamp: Date.now()
@@ -345,12 +363,20 @@ export class AnthropicAdapter implements AIProviderAdapter {
       payload.system = params.systemPrompt;
     }
 
+    if (params.tools?.length) {
+      payload.tools = params.tools.map(t=>({name:t.function.name,description:t.function.description,input_schema:t.function.parameters}));
+    }
     const requestStartTime = Date.now();
     let firstTokenTime: number | null = null;
     let fullText = '';
     let inputTokens: number | undefined;
     let outputTokens: number | undefined;
     let finishReason: string | undefined;
+    let messageStopped=false;
+    let hasThinking=false;
+    let unsupportedBlocks=false;
+    const toolBlocks=new Map<number,{id:string;name:string;initial:unknown;json:string;closed:boolean}>();
+    const calls:ToolCall[]=[];
 
     if (params.onRequestInspector) {
       params.onRequestInspector({
@@ -370,6 +396,29 @@ export class AnthropicAdapter implements AIProviderAdapter {
       const data = event.parsedData;
       if (!data) return eventsToYield;
 
+      if(data.type==='error')throw Error(data.error?.message||'Anthropic stream error');
+      if(data.type==='message_stop')messageStopped=true;
+      if(data.type==='content_block_start'){
+        const b=data.content_block;
+        if(b?.type==='thinking'||b?.type==='redacted_thinking')hasThinking=true;
+        else if(b?.type==='tool_use'){
+          if(!params.tools?.length||!Number.isInteger(data.index)||toolBlocks.has(data.index)||typeof b.id!=='string'||!b.id||typeof b.name!=='string'||!b.name||toolBlocks.size>=16)throw Error('Invalid native tool block');
+          toolBlocks.set(data.index,{id:b.id,name:b.name,initial:b.input,json:'',closed:false});
+        }else if(b?.type!=='text')unsupportedBlocks=true;
+      }
+      if(data.type==='content_block_delta'&&data.delta?.type==='input_json_delta'){
+        const b=toolBlocks.get(data.index);
+        if(!b||b.closed||typeof data.delta.partial_json!=='string')throw Error('Unexpected native tool argument delta');
+        b.json+=data.delta.partial_json;
+        if(b.json.length>1100000)throw Error('Native tool arguments exceed limit');
+      }
+      if(data.type==='content_block_stop'&&toolBlocks.has(data.index)){
+        const b=toolBlocks.get(data.index)!;
+        if(b.closed)throw Error('Duplicate native tool block stop');
+        b.closed=true;
+        const input=b.json?JSON.parse(b.json):b.initial;
+        if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid native tool argument object');
+      }
       if (data.type === 'message_start' && data.message?.usage) {
         inputTokens = data.message.usage.input_tokens;
       }
@@ -437,6 +486,16 @@ export class AnthropicAdapter implements AIProviderAdapter {
           yield out;
         }
       }
+      if(toolBlocks.size||finishReason==='tool_use'){
+        if(params.signal?.aborted)return;
+        if(!messageStopped||finishReason!=='tool_use'||!toolBlocks.size||hasThinking||unsupportedBlocks||[...toolBlocks.values()].some(b=>!b.closed))throw Error('Incomplete or unsupported native tool response; no tool executed');
+        const ids=new Set<string>();
+        for(const [,b] of [...toolBlocks].sort((a,b)=>a[0]-b[0])){
+          if(ids.has(b.id))throw Error('Duplicate native tool ID');
+          ids.add(b.id);
+          calls.push({id:b.id,type:'function',function:{name:b.name,arguments:JSON.stringify(b.json?JSON.parse(b.json):b.initial)}});
+        }
+      }
     } catch (err: any) {
       yield { type: 'error', error: normalizeError(err, err.status, this.provider.name, model) };
       return;
@@ -468,10 +527,12 @@ export class AnthropicAdapter implements AIProviderAdapter {
       });
     }
 
+    if(calls.length)yield {type:'tool_calls',toolCalls:calls};
     yield {
       type: 'complete',
       finishReason: finishReason || 'end_turn',
-      metrics
+      metrics,
+      ...(calls.length?{toolCalls:calls}:{})
     };
   }
 }

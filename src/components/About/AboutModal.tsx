@@ -7,7 +7,7 @@ import {
   X, 
   ShieldCheck, 
   Zap, 
-  Radio, 
+
   Terminal, 
   Mic, 
   ExternalLink, 
@@ -15,11 +15,11 @@ import {
   Lock,
   Globe,
   Cpu,
-  Bot,
+
   Eye,
   Brain,
-  FileCode,
-  Layers,
+
+
   Sparkles,
   Database
 } from 'lucide-react';

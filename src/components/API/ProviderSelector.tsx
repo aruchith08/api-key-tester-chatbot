@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ProviderRegistry } from '../../providers/registry';
 import type { ProviderDefinition } from '../../providers/types';
-import { Search, ChevronRight, Check } from 'lucide-react';
+import { Search, Check } from 'lucide-react';
 
 interface ProviderSelectorProps {
   selectedProvider: ProviderDefinition | null;
