@@ -88,6 +88,24 @@ try{
     await p.getByRole('button',{name:'Agent off',exact:true}).waitFor();
     await p.evaluate(()=>{localStorage.setItem('arh-staging-fixture','DUMMY_STAGING_ONLY');sessionStorage.setItem('arh-staging-fixture','DUMMY_STAGING_ONLY');});
   });
+  await check('ARH preview workbench links use exact isolated origins',async()=>{
+    for(const [label,origin] of [['Web workbench',web],['Data workbench',data]]){
+      const link=p.getByRole('link',{name:new RegExp(label)});
+      await link.waitFor({timeout:30000});
+      assert.equal(await link.getAttribute('href'),origin+'/');
+      assert.equal(await link.getAttribute('target'),'_blank');
+      const rel=(await link.getAttribute('rel')).split(/\s+/);
+      assert.ok(rel.includes('noopener')&&rel.includes('noreferrer'));
+      const popupPromise=ctx.waitForEvent('page');
+      await link.click();
+      const popup=await popupPromise;
+      try{
+        await popup.waitForURL(origin+'/',{timeout:30000});
+        assert.equal(await popup.evaluate(()=>window.opener===null),true);
+        await popup.getByRole('heading',{name:label==='Web workbench'?'ARH Web Workbench':'ARH Data Workbench'}).waitFor();
+      }finally{await popup.close();}
+    }
+  });
   await check('Deployed Python worker executes arithmetic and NumPy from exact parent',async()=>{
     assert.equal(new URL(p.url()).origin,app);
     const result=await p.evaluate(({python})=>new Promise(resolve=>{
@@ -166,6 +184,6 @@ try{
 }finally{
   await browser.close();
   await mkdir('.arh-verification',{recursive:true});
-  await writeFile('.arh-verification/staging-browser-report.json',JSON.stringify({engine,results,networkIssues,notCovered:['Sandpack external bundler','WebContainers execution','Live provider keys','Real-device performance','Main app runtime URL configuration']},null,2));
+  await writeFile('.arh-verification/staging-browser-report.json',JSON.stringify({engine,results,networkIssues,notCovered:['Sandpack external bundler','WebContainers execution','Live provider keys','Real-device performance','Main app Python tool invocation through a real provider']},null,2));
 }
-if(results.length!==8||results.some(r=>r.status!=='passed'))process.exitCode=1;
+if(results.length!==9||results.some(r=>r.status!=='passed'))process.exitCode=1;
