@@ -644,6 +644,17 @@ export class OpenAICompatibleAdapter implements AIProviderAdapter {
           yield out;
         }
       }
+      if(toolCallsMap.size){
+        if(params.signal?.aborted)return;
+        if(!params.tools?.length||finishReason!=='tool_calls'||toolCallsMap.size>16)throw Error('Incomplete or unsolicited tool response; no tool executed');
+        const seen=new Set<string>();
+        for(const call of toolCallsMap.values()){
+          if(!call.id||!call.name||seen.has(call.id)||call.arguments.length>1100000)throw Error('Invalid tool call');
+          seen.add(call.id);
+          const input=JSON.parse(call.arguments);
+          if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid tool arguments');
+        }
+      }
     } catch (err: any) {
       const reqId = err.requestId || err.headers?.['nvcf-reqid'] || err.headers?.['x-request-id'] || err.headers?.['request-id'];
       const norm = normalizeError(err, err.status, {

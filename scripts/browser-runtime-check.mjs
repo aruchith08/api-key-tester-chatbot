@@ -202,6 +202,90 @@ try{
     await dialog.getByText('No saved files yet.',{exact:false}).waitFor();
     await dialog.getByRole('button',{name:'Close saved files'}).click();
   });
+  // Full real adapter -> browser fetch -> SSE parser -> agent dispatcher -> result replay.
+  // Route only a synthetic same-origin endpoint; no provider network or actual keys.
+  for(const kind of ['gemini','anthropic']){
+    await check('Native '+kind+' HTTP/SSE agent artifact and replay',async()=>{
+      const p=await ctx.newPage();p.setDefaultTimeout(15000);
+      const requests=[];
+      const routePattern='**/arh-ci-native-'+kind+'/**';
+      try{
+        await p.route(routePattern,async route=>{
+          const req=route.request();
+          const body=req.postDataJSON();
+          requests.push({body,headers:req.headers(),url:req.url()});
+          const args={name:kind+'-fixture.csv',content:'x,y\n3,4\n'};
+          const events=kind==='gemini'
+            ?requests.length===1?[
+              {candidates:[{content:{role:'model',parts:[{functionCall:{name:'create_text_artifact',args,id:'native-fixture'},thoughtSignature:'fixture-signature'}]},finishReason:'STOP'}]}
+            ]:[{candidates:[{content:{role:'model',parts:[{text:'Native fixture complete'}]},finishReason:'STOP'}]}]
+            :requests.length===1?[
+              {type:'message_start',message:{usage:{input_tokens:10}}},
+              {type:'content_block_start',index:0,content_block:{type:'tool_use',id:'toolu_fixture',name:'create_text_artifact',input:{}}},
+              {type:'content_block_delta',index:0,delta:{type:'input_json_delta',partial_json:JSON.stringify(args)}},
+              {type:'content_block_stop',index:0},{type:'message_delta',delta:{stop_reason:'tool_use'},usage:{output_tokens:10}},{type:'message_stop'}
+            ]:[
+              {type:'message_start',message:{usage:{input_tokens:10}}},
+              {type:'content_block_start',index:0,content_block:{type:'text',text:''}},
+              {type:'content_block_delta',index:0,delta:{type:'text_delta',text:'Native fixture complete'}},
+              {type:'content_block_stop',index:0},{type:'message_delta',delta:{stop_reason:'end_turn'}},{type:'message_stop'}
+            ];
+          await route.fulfill({status:200,contentType:'text/event-stream',body:events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')});
+        });
+        await p.goto(app);
+        await p.evaluate(async({kind,app})=>{
+          const {ProviderRegistry}=await import('/src/providers/registry.ts');
+          const {useAppStore}=await import('/src/store/appStore.ts');
+          const provider={...ProviderRegistry.getById(kind),baseUrl:app+'/arh-ci-native-'+kind};
+          const model={id:'fixture-native-'+kind,name:'Native fixture',provider:provider.name,capabilities:{text:true,tools:true,streaming:true}};
+          useAppStore.setState({apiKey:'DUMMY_NATIVE_ONLY',selectedProvider:provider,selectedModel:model,models:[model],isAgentMode:true,messages:[]});
+        },{kind,app});
+        const input=p.getByPlaceholder('How can I help you today?');await input.fill('Create native fixture CSV');await input.press('Enter');
+        await p.getByText('Native fixture complete',{exact:true}).waitFor();
+        assert.equal(requests.length,2);
+        const body=requests[1].body;
+        if(kind==='gemini'){
+          assert.equal(requests[0].body.tools[0].functionDeclarations[1].name,'create_text_artifact');
+          assert.ok(body.contents.some(m=>m.parts.some(q=>q.thoughtSignature==='fixture-signature'&&q.functionCall?.id==='native-fixture')));
+          assert.ok(body.contents.some(m=>m.parts.some(q=>q.functionResponse?.id==='native-fixture'&&q.functionResponse.response.result.includes('Status: Success'))));
+        }else{
+          assert.ok(requests[0].body.tools.some(q=>q.name==='create_text_artifact'&&q.input_schema));
+          assert.equal(requests[0].headers['x-api-key'],'DUMMY_NATIVE_ONLY');
+          assert.ok(body.messages.some(m=>Array.isArray(m.content)&&m.content.some(q=>q.type==='tool_use'&&q.id==='toolu_fixture')));
+          assert.ok(body.messages.some(m=>Array.isArray(m.content)&&m.content.some(q=>q.type==='tool_result'&&q.tool_use_id==='toolu_fixture'&&q.content.includes('Status: Success'))));
+        }
+        const artifact=await p.evaluate(async name=>{
+          const {useAppStore}=await import('/src/store/appStore.ts');
+          const f=useAppStore.getState().messages.flatMap(m=>m.execution?.files||[]).find(f=>f.name===name);
+          return f?await(await fetch(f.url)).text():null;
+        },kind+'-fixture.csv');
+        assert.equal(artifact,'x,y\n3,4\n');
+      }finally{await p.close();}
+    });
+  }
+  await check('Truncated Gemini HTTP/SSE tool stream never executes or retries',async()=>{
+    const p=await ctx.newPage();p.setDefaultTimeout(15000);let requests=0;
+    try{
+      await p.route('**/arh-ci-native-truncated/**',async route=>{
+        requests++;
+        await route.fulfill({status:200,contentType:'text/event-stream',body:'data: '+JSON.stringify({candidates:[{content:{role:'model',parts:[{functionCall:{name:'create_text_artifact',args:{name:'must-not-exist.csv',content:'forbidden fixture'}}}]}}]})+'\n\n'});
+      });
+      await p.goto(app);
+      await p.evaluate(async app=>{
+        const {ProviderRegistry}=await import('/src/providers/registry.ts');
+        const {useAppStore}=await import('/src/store/appStore.ts');
+        const provider={...ProviderRegistry.getById('gemini'),baseUrl:app+'/arh-ci-native-truncated'};
+        const model={id:'fixture-truncated',name:'Truncated fixture',provider:provider.name,capabilities:{text:true,tools:true,streaming:true}};
+        useAppStore.setState({apiKey:'DUMMY_NATIVE_ONLY',selectedProvider:provider,selectedModel:model,models:[model],isAgentMode:true,messages:[]});
+        window.__nativeState=()=>{const s=useAppStore.getState();return {generating:s.isGenerating,error:s.messages.some(m=>Boolean(m.error)),files:s.messages.flatMap(m=>m.execution?.files||[]).length,results:s.messages.filter(m=>m.role==='tool').length};};
+      },app);
+      const input=p.getByPlaceholder('How can I help you today?');await input.fill('Create truncated fixture');await input.press('Enter');
+      await p.waitForFunction(()=>{const s=window.__nativeState();return s.error&&!s.generating;});
+      assert.equal(requests,1);
+      const state=await p.evaluate(()=>window.__nativeState());
+      assert.equal(state.files,0);assert.equal(state.results,0);
+    }finally{await p.close();}
+  });
   const d=await ctx.newPage();d.setDefaultTimeout(90000);
   await check('Data workbench enforcing CSP',async()=>{
     const response=await d.goto(data);assert.match((await response.allHeaders())['content-security-policy'],/connect-src 'self'/);

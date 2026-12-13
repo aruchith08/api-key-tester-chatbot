@@ -120,6 +120,8 @@ export function useChat() {
         });
 
         let hadStreamError = false;
+        let receivedComplete = false;
+        let sawToolDelta = false;
 
         for await (const event of stream) {
           if (controller.signal.aborted) break;
@@ -145,6 +147,7 @@ export function useChat() {
             accumulatedThinking += event.content;
             updateAssistantMessage(assistantMsgId, accumulated, true, finalMetrics, accumulatedThinking, emittedToolCalls);
           } else if (event.type === 'tool_call_delta') {
+            sawToolDelta = true;
             if (useAppStore.getState().chatState !== 'streaming') {
               useAppStore.getState().setChatState('streaming');
             }
@@ -158,6 +161,7 @@ export function useChat() {
               setPerformanceMetrics({ ...finalMetrics });
             }
           } else if (event.type === 'complete') {
+            receivedComplete = true;
             finalMetrics = event.metrics || finalMetrics;
             if (event.toolCalls) {
               emittedToolCalls = event.toolCalls;
@@ -173,7 +177,7 @@ export function useChat() {
             }
 
             // If the provider doesn't support tools, fallback to standard generation on turn 1
-            if (turn === 1 && enableTools && (event.error.statusCode === 400 || /tool/i.test(event.error.message))) {
+            if (turn === 1 && enableTools && event.error.statusCode === 400 && /(?:unsupported|not support|not allowed|invalid tool)/i.test(event.error.message) && !accumulated && !accumulatedThinking && !sawToolDelta && !emittedToolCalls?.length) {
               console.warn('Tools not supported by model or endpoint, retrying in direct mode');
               enableTools = false;
               hadStreamError = true;
@@ -206,6 +210,7 @@ export function useChat() {
 
         if (controller.signal.aborted) break;
 
+        if (!receivedComplete) throw Error('Provider stream ended without completion; no tools executed.');
         // Finalize this assistant turn's text & tool calls
         updateAssistantMessage(assistantMsgId, accumulated, false, finalMetrics, accumulatedThinking, emittedToolCalls);
 
@@ -274,7 +279,7 @@ export function useChat() {
         }
 
         // Autonomous in-browser sandbox execution fallback for code block file generation
-        const autoScript = isAgentMode && !controller.signal.aborted ? findExecutableFileScript(accumulated) : null;
+        const autoScript = enableTools && !controller.signal.aborted ? findExecutableFileScript(accumulated) : null;
         if (autoScript) {
           useAppStore.getState().setMessageExecution(assistantMsgId, {
             status: 'running',
