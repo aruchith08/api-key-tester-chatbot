@@ -34,39 +34,14 @@ const ALLOWED_EXACT_HOSTS = new Set([
   'api.replicate.com'
 ]);
 
-const ALLOWED_SUFFIXES = [
-  '.experientiallabs.ai',
-  '.token-router.org',
-  '.bazaarlink.ai',
-  '.nrouter.ai',
-  '.openai.com',
-  '.anthropic.com',
-  '.groq.com',
-  '.nvidia.com',
-  '.openrouter.ai',
-  '.together.xyz',
-  '.fireworks.ai',
-  '.cerebras.ai',
-  '.deepseek.com',
-  '.perplexity.ai',
-  '.x.ai',
-  '.mistral.ai',
-  '.sambanova.ai',
-  '.huggingface.co',
-  '.moonshot.cn',
-  '.aliyuncs.com',
-  '.cohere.com',
-  '.cohere.ai',
-  '.ai21.com',
-  '.replicate.com'
-];
+
 
 /**
- * Security Architecture & SSRF Defense-in-Depth:
+ * Retained destination-policy helper for a future explicitly authorized relay:
  * 1. Protocol: HTTPS is strictly required for all upstream targets.
  * 2. Host allowlist: Only explicitly curated AI provider hosts and server-configured custom hosts are permitted.
  * 3. Client headers: Client-supplied headers (e.g. x-arh-custom-host) are strictly IGNORED and cannot bypass host validation.
- * 4. Redirects: Upstream fetch uses redirect: 'manual' to prevent 3xx redirects to internal/metadata endpoints.
+ * 4. Redirects: A future relay must reject redirects; the legacy handler below does not forward requests.
  * 5. Private IP/Metadata rejection: Rejects loopback, RFC1918, link-local, cloud metadata, multicast, and private TLDs.
  *
  * Runtime Limitation Note (DNS Rebinding):
@@ -170,22 +145,19 @@ export function isPermittedUrl(
   try {
     const parsed = new URL(rawUrl);
     // Enforce HTTPS exclusively
-    if (parsed.protocol !== 'https:') {
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash || parsed.port) {
       return false;
     }
 
     const hostname = parsed.hostname.toLowerCase();
 
     // Reject internal metadata & private IP ranges to prevent SSRF
-    if (isPrivateOrMetadataHost(hostname)) {
+    if (isPrivateOrMetadataHost(hostname) || hostname.includes(':') || /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
       return false;
     }
 
     // Check official provider exact allowlist
     if (ALLOWED_EXACT_HOSTS.has(hostname)) return true;
-
-    // Check official provider suffix allowlist
-    if (ALLOWED_SUFFIXES.some(suffix => hostname.endsWith(suffix))) return true;
 
     // Check server-configured trusted custom hosts only
     const trustedHosts = serverTrustedHosts
@@ -202,84 +174,15 @@ export function isPermittedUrl(
   }
 }
 
-export default async function handler(req: Request): Promise<Response> {
-  const corsHeaders: Record<string, string> = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': '*',
-  };
-
-  if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      status: 204,
-      headers: corsHeaders,
-    });
-  }
-
-  const { searchParams } = new URL(req.url);
-  const targetUrl = searchParams.get('url');
-
-  if (!targetUrl) {
-    return new Response(JSON.stringify({ error: 'Missing target url parameter' }), {
-      status: 400,
-      headers: {
-        'Content-Type': 'application/json',
-        ...corsHeaders,
-      },
-    });
-  }
-
-  // Strict server allowlist validation: client headers cannot bypass or alter this check
-  if (!isPermittedUrl(targetUrl)) {
-    return new Response(JSON.stringify({ error: 'Target URL host is not permitted by proxy allowlist policy' }), {
-      status: 403,
-      headers: {
-        'Content-Type': 'application/json',
-        ...corsHeaders,
-      },
-    });
-  }
-
-  const forwardHeaders: Record<string, string> = {};
-  req.headers.forEach((value, key) => {
-    const lower = key.toLowerCase();
-    if (!['host', 'connection', 'content-length', 'origin', 'referer', 'accept-encoding'].includes(lower)) {
-      forwardHeaders[key] = value;
-    }
-  });
-
-  try {
-    const isBodyAllowed = req.method !== 'GET' && req.method !== 'HEAD';
-    const bodyBuffer = isBodyAllowed ? await req.arrayBuffer() : undefined;
-    const upstreamRes = await fetch(targetUrl, {
-      method: req.method,
-      headers: forwardHeaders,
-      body: bodyBuffer,
-      redirect: 'manual',
-    });
-
-    const resHeaders: Record<string, string> = {
-      ...corsHeaders,
-    };
-
-    upstreamRes.headers.forEach((val, key) => {
-      const lower = key.toLowerCase();
-      if (!['content-length', 'transfer-encoding', 'connection', 'content-encoding'].includes(lower)) {
-        resHeaders[key] = val;
-      }
-    });
-
-    return new Response(upstreamRes.body, {
-      status: upstreamRes.status,
-      headers: resHeaders,
-    });
-  } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message || 'Upstream connection error' }), {
-      status: 502,
-      headers: {
-        'Content-Type': 'application/json',
-        ...corsHeaders,
-      },
-    });
-  }
+// Legacy endpoint retained only to return a clear fail-closed response.
+// No network forwarding, even with an allowlisted URL. Enabling a relay requires
+// a separately reviewed authenticated transport with explicit credential consent.
+export const PROXY_DISABLED_BODY = JSON.stringify({error:'Legacy ARH proxy is disabled. Use a direct provider connection or an explicitly configured relay.'});
+export const PROXY_DISABLED_HEADERS = {
+  'Content-Type':'application/json; charset=utf-8',
+  'Cache-Control':'no-store',
+  'X-Content-Type-Options':'nosniff'
+};
+export default async function handler(_req: Request): Promise<Response> {
+  return new Response(PROXY_DISABLED_BODY,{status:503,headers:PROXY_DISABLED_HEADERS});
 }

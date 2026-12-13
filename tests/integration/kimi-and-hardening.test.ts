@@ -7,7 +7,7 @@ import {
   createSanitizedDevRequestLog
 } from '../../src/providers/requestPolicy';
 import { getCachedModels, setCachedModels, createCredentialFingerprint, invalidateModelCache } from '../../src/providers/modelCache';
-import { isPermittedUrl, isPrivateOrMetadataHost } from '../../api/proxy';
+import proxyHandler, { isPermittedUrl, isPrivateOrMetadataHost } from '../../api/proxy';
 import { ProviderRegistry } from '../../src/providers/registry';
 import { OpenAICompatibleAdapter } from '../../src/providers/adapters/OpenAICompatibleAdapter';
 import { normalizeError } from '../../src/providers/error-normalizer';
@@ -204,6 +204,12 @@ export async function runKimiAndHardeningTests(server: any, assert: (cond: boole
   // Server-side trusted custom host configuration
   assert(isPermittedUrl('https://custom-host.corp.net/v1', new Set(['custom-host.corp.net'])) === true, 'Permits server-configured trusted custom host');
 
+  assert(!isPermittedUrl('https://unreviewed.openai.com/v1'), 'Unreviewed provider subdomain is not automatically trusted');
+  assert(!isPermittedUrl('https://api.openai.com:8443/v1'), 'Nonstandard upstream port rejected');
+  assert(!isPermittedUrl('https://user:pass@api.openai.com/v1'), 'URL-embedded credentials rejected');
+  assert(!isPermittedUrl('https://api.openai.com/v1#fragment'), 'Upstream URL fragment rejected');
+  const disabledProxy = await proxyHandler(new Request('https://arh.example/api/proxy?url=https%3A%2F%2Fapi.openai.com%2Fv1%2Fmodels'));
+  assert(disabledProxy.status === 503 && disabledProxy.headers.get('cache-control') === 'no-store' && !disabledProxy.headers.has('access-control-allow-origin'), 'Legacy production relay fails closed even for approved host');
   // SSRF Rejection tests
   assert(isPermittedUrl('http://integrate.api.nvidia.com/v1') === false, 'Rejects insecure HTTP target even if domain is official');
   assert(isPermittedUrl('https://localhost:8080/api') === false, 'Rejects localhost target');

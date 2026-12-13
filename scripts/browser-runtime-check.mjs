@@ -376,6 +376,15 @@ try{
       assert.ok(result.opts.every(o=>o.credentials==='omit'&&o.redirect==='error'&&o.referrerPolicy==='no-referrer'));
     }finally{await p.close();}
   });
+  await check('Legacy dev proxy is closed for all destinations and methods',async()=>{
+    for(const method of ['GET','POST','OPTIONS']){
+      const res=await fetch(app+'/api/proxy?url='+encodeURIComponent('https://api.openai.com/v1/models'),{method,redirect:'manual',headers:{Origin:'https://untrusted.example'}});
+      assert.equal(res.status,503);
+      assert.equal(res.headers.get('cache-control'),'no-store');
+      assert.equal(res.headers.has('access-control-allow-origin'),false);
+      assert.match(await res.text(),/Legacy ARH proxy is disabled/);
+    }
+  });
   const d=await ctx.newPage();d.setDefaultTimeout(90000);
   await check('Data workbench enforcing CSP',async()=>{
     const response=await d.goto(data);assert.match((await response.allHeaders())['content-security-policy'],/connect-src 'self'/);
