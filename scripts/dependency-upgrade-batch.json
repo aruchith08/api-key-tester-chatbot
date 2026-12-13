@@ -1,11 +1,9 @@
 {
-  "batch": "02b-tailwind4-visual-migration",
-  "baseCommit": "e7a9f8eeea36dc2cf027fea94ecee2ec1c4971c2",
-  "app": {
-    "tailwindcss": "4.3.5"
-  },
+  "batch": "03-pyodide314",
+  "baseCommit": "6a9f6ae3036b1849abdc8df67e8b52f18ec05833",
+  "app": {},
   "workbench": {},
-  "addAppDev": {
-    "@tailwindcss/postcss": "4.3.5"
+  "runtime": {
+    "pyodide": "314.0.8"
   }
 }

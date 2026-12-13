@@ -42,8 +42,7 @@ jobs:
         run: |
           node scripts/install-browser-deps.mjs "$RUNNER_TEMP/arh-browser"
           node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
-          mkdir -p runtime-host/pyodide
-          cp "$RUNNER_TEMP/arh-browser/node_modules/pyodide/"{pyodide.mjs,pyodide.asm.js,pyodide.asm.wasm,pyodide-lock.json,python_stdlib.zip} runtime-host/pyodide/
+          node scripts/copy-pyodide-core.mjs "$RUNNER_TEMP/arh-browser"
       - name: Provision verified NumPy and local OCR assets
         env:
           ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
@@ -72,6 +71,7 @@ jobs:
             package-lock.json
             workbench/package.json
             workbench/package-lock.json
+            scripts/runtime-versions.json
             .arh-verification/report.json
             .arh-verification/browser-report.json
             .arh-verification/visual/

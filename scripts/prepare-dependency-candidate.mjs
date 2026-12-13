@@ -8,6 +8,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 if(process.env.CI!=='true')throw Error('Run only in a disposable CI checkout.');
 const plan=JSON.parse(readFileSync(new URL('./dependency-upgrade-batch.json',import.meta.url),'utf8'));
 for(const [dir,updates] of [[root,plan.app],[join(root,'workbench'),plan.workbench]]){
+  if(Object.keys(updates).length===0&&!(dir===root&&Object.keys(plan.addAppDev||{}).length))continue;
   const path=join(dir,'package.json');
   const pkg=JSON.parse(readFileSync(path,'utf8'));
   for(const [name,version] of Object.entries(updates)){
@@ -315,8 +316,17 @@ if(plan.batch==='02b-tailwind4-visual-migration'){
   ].join('\n')));
   writeFileSync(join(root,'postcss.config.js'),'export default { plugins: { "@tailwindcss/postcss": {} } };\n');
 }
+if(plan.runtime){
+  const path=join(root,'scripts/runtime-versions.json');
+  const versions=JSON.parse(readFileSync(path,'utf8'));
+  for(const [name,version] of Object.entries(plan.runtime)){
+    if(!Object.hasOwn(versions,name)||!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid runtime version '+name);
+    versions[name]=version;
+  }
+  writeFileSync(path,JSON.stringify(versions,null,2)+'\n');
+}
 // Only public package manifests and lockfiles are emitted for connector review.
-for(const path of ['package.json','package-lock.json','workbench/package.json','workbench/package-lock.json',...(plan.batch==='02b-tailwind4-visual-migration'?['src/index.css','postcss.config.js']:[])]){
+for(const path of ['package.json','package-lock.json','workbench/package.json','workbench/package-lock.json','scripts/runtime-versions.json',...(plan.batch==='02b-tailwind4-visual-migration'?['src/index.css','postcss.config.js']:[])]){
   const content=readFileSync(join(root,path),'utf8');
   console.log('ARH_CANDIDATE_SHA256 '+path+' '+createHash('sha256').update(content).digest('hex'));
   for(let i=0;i<content.length;i+=2000)console.log('ARH_CANDIDATE '+path+' '+i+' '+JSON.stringify(content.slice(i,i+2000)));

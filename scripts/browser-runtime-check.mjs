@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -69,6 +69,15 @@ try{
     const r=await run("print(6*7)\nwith open('test.csv','w') as f:\n    f.write('x,y\\n1,2\\n')");
     assert.equal(r.success,true,JSON.stringify(r));assert.match(r.stdout,/42/);
     assert.deepEqual(r.files,[{name:'test.csv',text:'x,y\n1,2\n'}]);assert.equal(await page.locator('iframe[title="ARH Python execution"]').count(),0);
+  });
+  await check('Actual Python runtime version matches provisioned lock',async()=>{
+    const pin=JSON.parse(readFileSync(join(root,'scripts/runtime-versions.json'),'utf8')).pyodide;
+    const lock=JSON.parse(readFileSync(join(root,'runtime-host/pyodide/pyodide-lock.json'),'utf8'));
+    const expected=lock.info.python;
+    assert.ok(/^\d+\.\d+\.\d+/.test(expected),'Missing expected Python version');
+    const r=await run("import sys\nprint('.'.join(map(str,sys.version_info[:3])))");
+    assert.equal(r.success,true,JSON.stringify(r));assert.equal(r.stdout.trim(),expected.match(/^\d+\.\d+\.\d+/)[0]);
+    if(pin.startsWith('314.'))assert.ok(r.stdout.trim().startsWith('3.14.'));
   });
   await check('Fake app storage unavailable in Python worker',async()=>{
     await page.evaluate(async()=>{
