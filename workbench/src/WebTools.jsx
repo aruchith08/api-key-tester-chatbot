@@ -59,13 +59,15 @@ export default function WebTools({kind}) {
     }catch(e){if(token===generation.current){stop();setError(String(e?.message||e));}}
     finally{if(token===generation.current)setBusy(false);}
   }
+  const previewFiles=project?Object.fromEntries(Object.entries(project.files).map(([k,v])=>['/'+k,v])):{};
+  if(project?.kind==='react'&&!Object.hasOwn(previewFiles,'/App.js'))previewFiles['/App.js']="export {default} from './App.jsx';";
   return <section><h2>{kind==='react'?'React preview':'Node.js execution'}</h2>
     <p>Import an ARH project from chat, review its files, then explicitly run it. Node mode runs index.js only; npm install, terminal and live servers are not enabled in this draft.</p>
     <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}try{stop();setSource(JSON.stringify(parseProject(await f.text()),null,2));setError('');}catch(err){setError(err.message);}}}/></label>
     <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();setSource(e.target.value);}} spellCheck={false}/>
     <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={stop} disabled={!busy&&!project}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source),null,2));}catch(e){setError(e.message);}}}>Export project</button></div>
     {error&&<p role="alert">{error}</p>}
-    {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={Object.fromEntries(Object.entries(project.files).map(([k,v])=>['/'+k,v]))} options={{bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
+    {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={previewFiles} options={{bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
     {kind==='node'&&<pre aria-live="polite">{logs||'No execution output yet.'}</pre>}
   </section>;
 }

@@ -7,9 +7,9 @@ export default function DataTools({kind}){
   const worker=useRef(null),timer=useRef(null),generation=useRef(0),dispose=useRef(null);
   function stop(){
     generation.current++;clearTimeout(timer.current);worker.current?.terminate();worker.current=null;
-    try{void dispose.current?.();}catch{}dispose.current=null;setBusy(false);
+    try{Promise.resolve(dispose.current?.()).catch(()=>{});}catch{}dispose.current=null;setBusy(false);
   }
-  useEffect(()=>()=>{generation.current++;clearTimeout(timer.current);worker.current?.terminate();try{void dispose.current?.();}catch{}},[]);
+  useEffect(()=>()=>{generation.current++;clearTimeout(timer.current);worker.current?.terminate();try{Promise.resolve(dispose.current?.()).catch(()=>{});}catch{}},[]);
   useEffect(()=>()=>{if(svg)URL.revokeObjectURL(svg);},[svg]);
   async function run(){
     stop();setBusy(true);setError('');setOutput('');setSvg('');
@@ -61,7 +61,7 @@ export default function DataTools({kind}){
         const result=await w.recognize(file);if(live())setOutput(result.data.text.slice(0,64000));
         await w.terminate();dispose.current=null;
       }
-    }catch(e){if(live())setError(String(e?.message||e));}
+    }catch(e){if(live()){setError(String(e?.message||e));stop();}}
     finally{if(kind!=='duckdb'&&kind!=='postgres'||!worker.current)finish();}
   }
   const sql=kind==='duckdb'||kind==='postgres';

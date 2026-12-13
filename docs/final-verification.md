@@ -23,3 +23,7 @@ All work remains on arh/runtime-expansion, draft PR #1. No change to Sunday. Do 
 - Explicitly record actual results with browser, commit, date, provider/model, pass/fail and limitations. No real tests were executed from the connector environment.
 
 Remaining scope: optional map/3D visualization, autonomous tools for the workbench, native Gemini/Anthropic tool-call adapters, full Node terminal and package lifecycle; not represented as implemented.
+
+## Batch integration notes
+- All new npm dependencies are isolated in workbench/package.json; the root package and lockfile are unchanged. Workbench dependency installation, lockfile generation and audit are intentionally pending; pinning declared versions does not prove transitive dependency integrity.
+- React and Node workbench inputs remain manual; no arbitrary command execution is exposed from chat. No external service is enabled by default.

@@ -10,5 +10,7 @@ export default defineConfig(({mode})=>{
   };
   if(env.VITE_ARH_WORKBENCH_MODE==='data')headers['Content-Security-Policy']="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   // Vite HMR needs additional privileges: verify enforcing headers using vite preview, not dev.
-  return {server:{headers:{...headers,'Content-Security-Policy':undefined}},preview:{headers},worker:{format:'es'}};
+  const devHeaders={...headers};
+  delete devHeaders['Content-Security-Policy'];
+  return {server:{headers:devHeaders},preview:{headers},worker:{format:'es'}};
 });
