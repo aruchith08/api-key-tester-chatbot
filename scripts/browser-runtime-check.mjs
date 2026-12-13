@@ -344,6 +344,26 @@ try{
     const img=d.getByRole('img',{name:'Rendered Mermaid diagram'});await img.waitFor({timeout:90000});
     await d.waitForFunction(()=>document.querySelector('img[alt="Rendered Mermaid diagram"]')?.naturalWidth>0);
   });
+  await check('React workbench confirmation, bundler gate and project round-trip',async()=>{
+    const response=await d.goto(web);
+    const headers=await response.allHeaders();
+    assert.equal(headers['cross-origin-opener-policy'],'same-origin');
+    assert.equal(headers['cross-origin-embedder-policy'],'require-corp');
+    assert.equal(await d.evaluate(()=>crossOriginIsolated),true);
+    await d.getByRole('heading',{name:'React preview'}).waitFor();
+    const fixture={version:1,kind:'react',files:{'App.jsx':'export default function App(){return null;}'}};
+    await d.locator('input[type=file]').setInputFiles({name:'fixture.arhapp',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
+    await d.waitForFunction(()=>document.querySelector('#project-source').value.includes('return null'));
+    const downloadPromise=d.waitForEvent('download');await d.getByRole('button',{name:'Export project'}).click();
+    const download=await downloadPromise;assert.equal(download.suggestedFilename(),'project.arhapp');
+    const bytes=[];for await(const chunk of await download.createReadStream())bytes.push(chunk);
+    assert.deepEqual(JSON.parse(Buffer.concat(bytes).toString()),fixture);
+    d.once('dialog',dialog=>dialog.dismiss());await d.getByRole('button',{name:'Run project'}).click();
+    assert.equal(await d.getByRole('alert').count(),0);assert.equal(await d.locator('iframe').count(),0);
+    d.once('dialog',dialog=>dialog.accept());await d.getByRole('button',{name:'Run project'}).click();
+    await d.getByRole('alert').getByText('Configure a reviewed separate HTTPS Sandpack bundler.',{exact:true}).waitFor();
+    assert.equal(await d.locator('iframe').count(),0);
+  });
   await check('Web workbench project editor and disabled Node gate',async()=>{
     await d.goto(web);await d.getByRole('heading',{name:'React preview'}).waitFor();
     await d.getByRole('button',{name:'Node.js',exact:true}).click();

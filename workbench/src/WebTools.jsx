@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {parseProject,sampleReact,sampleNode,downloadText} from './project.js';
+import {validateBundlerURL,bootExclusive} from './web-runtime.js';
 
 export default function WebTools({kind}) {
   const [source,setSource]=useState(kind==='node'?sampleNode:sampleReact);
@@ -9,11 +10,11 @@ export default function WebTools({kind}) {
   function stop(){
     generation.current++;
     clearTimeout(timer.current);
-    runtime.current?.teardown();
-    runtime.current=null;
+    const previous=runtime.current;runtime.current=null;
+    try{previous?.teardown();}catch{/* Runtime already closed. */}
     setProject(null);setBusy(false);
   }
-  useEffect(()=>()=>{generation.current++;clearTimeout(timer.current);runtime.current?.teardown();runtime.current=null;},[]);
+  useEffect(()=>()=>{generation.current++;clearTimeout(timer.current);const previous=runtime.current;runtime.current=null;try{previous?.teardown();}catch{/* Runtime already closed. */}},[]);
   async function run(){
     stop();setError('');setLogs('');
     const token=generation.current;
@@ -23,8 +24,7 @@ export default function WebTools({kind}) {
       if(!window.confirm('Run this project in a separate browser environment? Generated code may make network requests. Do not include secrets or private data.'))return;
       setBusy(true);
       if(kind==='react'){
-        const bundler=import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL;
-        if(!bundler||new URL(bundler).protocol!=='https:'||new URL(bundler).origin===location.origin)throw Error('Configure a reviewed separate HTTPS Sandpack bundler.');
+        validateBundlerURL(import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,location.origin);
         if(Object.keys(p.files).some(f=>f==='package.json'))throw Error('Custom package manifests are disabled in this preview.');
         const mod=await import('@codesandbox/sandpack-react');
         if(token!==generation.current)return;
@@ -35,10 +35,11 @@ export default function WebTools({kind}) {
         if(!crossOriginIsolated)throw Error('WebContainers needs cross-origin isolation (COOP/COEP).');
         const {WebContainer}=await import('@webcontainer/api');
         if(token!==generation.current)return;
-        const wc=await WebContainer.boot();
+        timer.current=setTimeout(()=>{stop();setError('Node startup or execution timed out.');},60000);
+        const wc=await bootExclusive(()=>WebContainer.boot(),()=>token===generation.current);
+        if(!wc)return;
         if(token!==generation.current){wc.teardown();return;}
         runtime.current=wc;
-        timer.current=setTimeout(()=>{stop();setError('Node execution timed out.');},60000);
         const tree=Object.create(null);
         for(const [path,contents] of Object.entries(p.files)){
           const segments=path.split('/');let at=tree;
@@ -49,7 +50,9 @@ export default function WebTools({kind}) {
           const name=segments.at(-1);if(at[name])throw Error('Conflicting project paths.');at[name]={file:{contents}};
         }
         await wc.mount(tree);
+        if(token!==generation.current)return;
         const proc=await wc.spawn('node',['index.js']);
+        if(token!==generation.current){proc.kill();return;}
         let output='';
         const read=proc.output.pipeTo(new WritableStream({write(chunk){if(token!==generation.current)return;output=(output+chunk).slice(-65536);setLogs(output);}}));
         const exit=await proc.exit;await read;
