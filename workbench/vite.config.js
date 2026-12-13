@@ -1,10 +1,14 @@
-import {defineConfig} from 'vite';
-// Local integration preview. Production must replicate these on the dedicated host.
-const headers={
-  'Cross-Origin-Opener-Policy':'same-origin',
-  'Cross-Origin-Embedder-Policy':'require-corp',
-  'Referrer-Policy':'no-referrer',
-  'X-Content-Type-Options':'nosniff',
-  'Permissions-Policy':'camera=(), microphone=(), geolocation=(), usb=(), payment=()'
-};
-export default defineConfig({server:{headers},preview:{headers}});
+import {defineConfig,loadEnv} from 'vite';
+export default defineConfig(({mode})=>{
+  const env=loadEnv(mode,process.cwd(),'VITE_');
+  const headers={
+    'Cross-Origin-Opener-Policy':'same-origin',
+    'Cross-Origin-Embedder-Policy':'require-corp',
+    'Referrer-Policy':'no-referrer',
+    'X-Content-Type-Options':'nosniff',
+    'Permissions-Policy':'camera=(), microphone=(), geolocation=(), usb=(), payment=()'
+  };
+  if(env.VITE_ARH_WORKBENCH_MODE==='data')headers['Content-Security-Policy']="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  // Vite HMR needs additional privileges: verify enforcing headers using vite preview, not dev.
+  return {server:{headers:{...headers,'Content-Security-Policy':undefined}},preview:{headers},worker:{format:'es'}};
+});

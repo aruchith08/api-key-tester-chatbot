@@ -11,7 +11,13 @@
     "@codesandbox/sandpack-react": "2.20.0",
     "@webcontainer/api": "1.6.4",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "pdfjs-dist": "5.4.624",
+    "mermaid": "11.17.2",
+    "@duckdb/duckdb-wasm": "1.29.0",
+    "@electric-sql/pglite": "0.3.14",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.1.2"
   },
   "devDependencies": {
     "vite": "8.3.0"
