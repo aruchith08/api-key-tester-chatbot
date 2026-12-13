@@ -6,7 +6,10 @@ import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const {chromium}=await import(pathToFileURL(join(process.env.ARH_BROWSER_DEPS,'node_modules/playwright/index.mjs')).href);
+const engine=process.env.ARH_BROWSER_ENGINE||'chromium';
+if(!['chromium','firefox'].includes(engine))throw Error('Unsupported CI browser engine');
+const playwright=await import(pathToFileURL(join(process.env.ARH_BROWSER_DEPS,'node_modules/playwright/index.mjs')).href);
+const browserType=playwright[engine];
 const results=[],children=[];
 const app='http://localhost:5173',runtime='http://127.0.0.1:8788',data='http://127.0.0.1:8790',web='http://127.0.0.1:8789';
 const output=join(root,'.arh-verification');mkdirSync(output,{recursive:true});
@@ -32,7 +35,8 @@ try{
   launch(['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','8790','--strictPort','--bypass-lock','--outDir','dist-data'],wb,{VITE_ARH_WORKBENCH_MODE:'data'});
   launch(['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','8789','--strictPort','--bypass-lock','--outDir','dist-web'],wb,{VITE_ARH_WORKBENCH_MODE:'web'});
   await Promise.all([app,runtime,data,web].map(ready));
-  browser=await chromium.launch({headless:true});
+  browser=await browserType.launch({headless:true});
+  console.log('ARH_BROWSER '+engine+' '+browser.version());
   const ctx=await browser.newContext({viewport:{width:1280,height:800}});
   // Deny any non-loopback destination before a request is sent, including accidental API calls.
   await ctx.route('**/*',route=>{const u=new URL(route.request().url());return ['localhost','127.0.0.1'].includes(u.hostname)?route.continue():route.abort();});
@@ -416,9 +420,7 @@ try{
     assert.deepEqual(JSON.parse(await d.locator('pre').textContent()).rows[0],{wide:'900719925474099312345',price:'-12.345',missing:null});
   });
   await check('PDF.js extracts real PDF text',async()=>{
-    const fixture=await ctx.newPage();
-    let pdf;
-    try{await fixture.setContent('<html><body><h1>ARH PDF FIXTURE 42</h1></body></html>');pdf=await fixture.pdf({format:'A4'});}finally{await fixture.close();}
+    const pdf=readFileSync(join(root,'scripts/fixtures/embedded-text.pdf'));
     await d.getByRole('button',{name:'PDF',exact:true}).click();
     await d.locator('input[type=file]').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:pdf});
     await d.getByRole('button',{name:'Run',exact:true}).click();
@@ -475,7 +477,7 @@ finally{
   await browser?.close();
   for(const p of children)p.kill();
   target.close();
-  writeFileSync(join(output,'browser-report.json'),JSON.stringify({results,notCovered:['Real AI API requests','Production hosts','Sandpack live preview','WebContainers execution','Other OCR languages','Python packages beyond NumPy','Firefox and real mobile devices']},null,2));
+  writeFileSync(join(output,'browser-report.json'),JSON.stringify({engine,browserVersion:browser?.version(),results,notCovered:['Real AI API requests','Production hosts','Sandpack live preview','WebContainers execution','Other OCR languages','Python packages beyond NumPy','WebKit/Safari, real mobile devices and low-memory hardware']},null,2));
   console.table(results.map(({name,status})=>({name,status})));
   if(results.some(r=>r.status!=='passed'))process.exitCode=1;
 }

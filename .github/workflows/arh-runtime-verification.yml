@@ -54,6 +54,10 @@ jobs:
           retention-days: 7
   browser:
     if: github.event_name != 'pull_request' || github.head_ref != 'arh/runtime-expansion'
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -70,7 +74,7 @@ jobs:
       - name: Provision isolated test assets
         run: |
           node scripts/install-browser-deps.mjs "$RUNNER_TEMP/arh-browser"
-          node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps ${{ matrix.engine }}
           node scripts/copy-pyodide-core.mjs "$RUNNER_TEMP/arh-browser"
       - name: Provision verified NumPy and local OCR assets
         env:
@@ -81,15 +85,16 @@ jobs:
         run: |
           VITE_ARH_WORKBENCH_MODE=web npm run build -- --outDir dist-web
           VITE_ARH_WORKBENCH_MODE=data npm run build -- --outDir dist-data
-      - name: Execute Chromium integration tests
+      - name: Execute browser integration tests
         env:
           ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
+          ARH_BROWSER_ENGINE: ${{ matrix.engine }}
         run: node scripts/browser-runtime-check.mjs
       - name: Preserve browser report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: arh-browser-verification
+          name: arh-browser-verification-${{ matrix.engine }}
           path: .arh-verification/browser-report.json
           include-hidden-files: true
           if-no-files-found: warn
