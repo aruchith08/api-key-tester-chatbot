@@ -324,6 +324,58 @@ try{
       assert.deepEqual(external,[]);
     }finally{await p.close();}
   });
+  await check('Direct transport rejects redirect and never silently retries via proxy',async()=>{
+    const p=await ctx.newPage();let directHits=0,proxyHits=0,redirectHits=0;
+    try{
+      await p.route('**/arh-ci-network/fail',async r=>{directHits++;await r.abort('failed');});
+      await p.route('**/arh-ci-network/redirect',async r=>{directHits++;await r.fulfill({status:302,headers:{location:app+'/arh-ci-network/destination'}});});
+      await p.route('**/arh-ci-network/destination',async r=>{redirectHits++;await r.fulfill({status:200,body:'unexpected'});});
+      await p.route('**/api/proxy?*',async r=>{proxyHits++;await r.fulfill({status:500,body:'unexpected proxy'});});
+      await p.goto(app);
+      const failures=await p.evaluate(async app=>{
+        const {DirectTransport}=await import('/src/providers/transport/DirectTransport.ts');
+        const t=new DirectTransport();let count=0;
+        for(const suffix of ['fail','redirect']){
+          try{await t.request({url:app+'/arh-ci-network/'+suffix,method:'POST',headers:{Authorization:'Bearer DUMMY_ONLY'},body:{test:true}});}catch{count++;}
+          try{for await(const _ of t.stream({url:app+'/arh-ci-network/'+suffix,method:'POST',headers:{Authorization:'Bearer DUMMY_ONLY'},body:{test:true}})){} }catch{count++;}
+        }
+        return count;
+      },app);
+      assert.equal(failures,4);assert.equal(directHits,4);assert.equal(proxyHits,0);assert.equal(redirectHits,0);
+    }finally{await p.close();}
+  });
+  await check('Direct transport cancels stalled body, timeout and early stream exit',async()=>{
+    const p=await ctx.newPage();
+    try{
+      await p.goto(app);
+      const result=await p.evaluate(async app=>{
+        const {DirectTransport}=await import('/src/providers/transport/DirectTransport.ts');
+        const original=window.fetch;let cancelled=0;const opts=[];
+        window.fetch=async(_url,init)=>{
+          opts.push({credentials:init.credentials,redirect:init.redirect,referrerPolicy:init.referrerPolicy});
+          const stream=new ReadableStream({
+            start(controller){
+              init.signal.addEventListener('abort',()=>{try{controller.error(init.signal.reason);}catch{}},{once:true});
+              if(String(_url).endsWith('/early'))controller.enqueue(new TextEncoder().encode('first'));
+            },
+            cancel(){cancelled++;}
+          });
+          return new Response(stream);
+        };
+        try{
+          const t=new DirectTransport();let bodyTimeout=false,streamTimeout=false,abort=false,first='';
+          try{await t.request({url:app+'/stall',timeoutMs:50});}catch{bodyTimeout=true;}
+          try{for await(const _ of t.stream({url:app+'/stall',timeoutMs:50})){} }catch{streamTimeout=true;}
+          const c=new AbortController();setTimeout(()=>c.abort(),50);
+          try{await t.request({url:app+'/stall',signal:c.signal,timeoutMs:1000});}catch(e){abort=e.name==='AbortError';}
+          for await(const chunk of t.stream({url:app+'/early',timeoutMs:1000})){first=chunk;break;}
+          return {bodyTimeout,streamTimeout,abort,first,opts,cancelled};
+        }finally{window.fetch=original;}
+      },app);
+      assert.equal(result.bodyTimeout,true);assert.equal(result.streamTimeout,true);assert.equal(result.abort,true);assert.equal(result.first,'first');
+      assert.ok(result.opts.every(o=>o.credentials==='omit'&&o.redirect==='error'&&o.referrerPolicy==='no-referrer'));
+    }finally{await p.close();}
+  });
   const d=await ctx.newPage();d.setDefaultTimeout(90000);
   await check('Data workbench enforcing CSP',async()=>{
     const response=await d.goto(data);assert.match((await response.allHeaders())['content-security-policy'],/connect-src 'self'/);
