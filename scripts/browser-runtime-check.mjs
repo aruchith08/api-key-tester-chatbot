@@ -286,6 +286,44 @@ try{
       assert.equal(state.files,0);assert.equal(state.results,0);
     }finally{await p.close();}
   });
+  await check('Bounded CSV preview preserves quoted cells and limits rendered rows',async()=>{
+    const p=await ctx.newPage();p.setDefaultTimeout(15000);
+    try{
+      await p.goto(app);
+      const parsed=await p.evaluate(async()=>{
+        const {parseDelimitedPreview}=await import('/src/sandbox/delimitedPreview.ts');
+        const quoted=parseDelimitedPreview('name,notes\r\n"A, B","line 1\nline ""2"""\r\n',',');
+        const limited=parseDelimitedPreview(Array.from({length:250},(_,i)=>String(i)).join('\n'),',');
+        const wide=parseDelimitedPreview(Array.from({length:60},()=> 'x').join(','),',');
+        let malformed=false;try{parseDelimitedPreview('"unfinished',',');}catch{malformed=true;}
+        return {quoted,limited:limited.rows.length,limitedFlag:limited.truncated,wide:wide.rows[0].length,wideFlag:wide.truncated,malformed};
+      });
+      assert.deepEqual(parsed.quoted,{rows:[['name','notes'],['A, B','line 1\nline "2"']],truncated:false});
+      assert.equal(parsed.limited,200);assert.equal(parsed.limitedFlag,true);assert.equal(parsed.wide,50);assert.equal(parsed.wideFlag,true);assert.equal(parsed.malformed,true);
+    }finally{await p.close();}
+  });
+  await check('Office downloads do not load third-party document scripts',async()=>{
+    const p=await ctx.newPage();p.setDefaultTimeout(15000);
+    const external=[];p.on('request',r=>{if(!['localhost','127.0.0.1'].includes(new URL(r.url()).hostname)&&r.resourceType()==='script')external.push(r.url());});
+    try{
+      await p.goto(app);
+      for(const name of ['fixture.docx','fixture.xlsx']){
+        await p.evaluate(async name=>{
+          const {useAppStore}=await import('/src/store/appStore.ts');
+          const blob=new Blob(['dummy office file'],{type:'application/octet-stream'});
+          useAppStore.getState().setPreviewFile({name,url:URL.createObjectURL(blob),size:blob.size,mimeType:blob.type,createdAt:Date.now()});
+        },name);
+        await p.getByText('Office preview is temporarily unavailable.',{exact:true}).waitFor();
+        const downloadPromise=p.waitForEvent('download');
+        await p.getByTitle('Download File',{exact:true}).click();
+        const dl=await downloadPromise;assert.equal(dl.suggestedFilename(),name);
+        const bytes=[];for await(const chunk of await dl.createReadStream())bytes.push(chunk);
+        assert.equal(Buffer.concat(bytes).toString(),'dummy office file');
+        await p.getByTitle('Close Preview (Esc)',{exact:true}).click();
+      }
+      assert.deepEqual(external,[]);
+    }finally{await p.close();}
+  });
   const d=await ctx.newPage();d.setDefaultTimeout(90000);
   await check('Data workbench enforcing CSP',async()=>{
     const response=await d.goto(data);assert.match((await response.allHeaders())['content-security-policy'],/connect-src 'self'/);

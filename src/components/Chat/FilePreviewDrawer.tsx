@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import type { GeneratedFile } from '../../types/chat';
+import { parseDelimitedPreview } from '../../sandbox/delimitedPreview';
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -26,32 +27,6 @@ function formatBytes(bytes: number): string {
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-}
-
-/**
- * Loads an external CDN script dynamically if not already loaded.
- */
-function loadExternalScript(url: string, globalVarName: string): Promise<any> {
-  return new Promise((resolve, reject) => {
-    if ((window as any)[globalVarName]) {
-      resolve((window as any)[globalVarName]);
-      return;
-    }
-
-    const existingScript = document.querySelector(`script[src="${url}"]`);
-    if (existingScript) {
-      existingScript.addEventListener('load', () => resolve((window as any)[globalVarName]));
-      existingScript.addEventListener('error', (err) => reject(err));
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = url;
-    script.async = true;
-    script.onload = () => resolve((window as any)[globalVarName]);
-    script.onerror = () => reject(new Error(`Failed to load script: ${url}`));
-    document.head.appendChild(script);
-  });
 }
 
 // --------------------------------------------------------------------------
@@ -70,158 +45,44 @@ const PdfViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
 };
 
 // --------------------------------------------------------------------------
-// 2. Word (.docx) Viewer using Mammoth.js
+// 2. Office documents: download only until an isolated, audited parser is available.
 // --------------------------------------------------------------------------
-const DocxViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
-  const [htmlContent, setHtmlContent] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-
-    async function convertDocx() {
-      try {
-        const mammoth = await loadExternalScript(
-          'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
-          'mammoth'
-        );
-
-        const response = await fetch(file.url);
-        const arrayBuffer = await response.arrayBuffer();
-
-        const result = await mammoth.extractRawText({ arrayBuffer });
-        if (active) {
-          setHtmlContent(result.value);
-          setLoading(false);
-        }
-      } catch (err: any) {
-        if (active) {
-          setError(err?.message || 'Failed to render Word document.');
-          setLoading(false);
-        }
-      }
-    }
-
-    convertDocx();
-    return () => {
-      active = false;
-    };
-  }, [file.url]);
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 text-neutral-400">
-        <div className="w-7 h-7 border-2 border-blue-500/30 border-t-blue-400 rounded-full animate-spin" />
-        <span className="text-sm">Rendering Word document...</span>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 text-neutral-400 p-6 text-center">
-        <AlertCircle className="w-8 h-8 text-rose-400" />
-        <p className="text-sm text-neutral-300 font-medium">Could not display Word preview</p>
-        <p className="text-xs text-neutral-500 max-w-sm">{error}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-full h-full overflow-y-auto p-4 sm:p-8 bg-[#0E0E10] flex justify-center">
-      <div className="w-full max-w-3xl bg-[#1A1A1E] text-neutral-100 p-8 sm:p-12 rounded-xl shadow-2xl border border-[#27272D] prose prose-invert prose-blue max-w-none prose-table:border prose-table:border-[#33333A] prose-th:bg-[#222228] prose-th:p-2 prose-td:p-2 prose-td:border prose-td:border-[#2D2D35] prose-headings:font-semibold prose-headings:text-neutral-100">
-        <div className="whitespace-pre-wrap break-words">{htmlContent || 'Empty document.'}</div>
-      </div>
-    </div>
-  );
-};
+const OfficeDownloadOnly: React.FC = () => (
+  <div className="flex flex-col items-center justify-center h-full gap-3 text-neutral-400 p-6 text-center">
+    <FileText className="w-8 h-8 text-neutral-400" />
+    <p className="text-sm font-medium text-neutral-200">Office preview is temporarily unavailable.</p>
+    <p className="text-xs text-neutral-400 max-w-sm">Download the original file using the button above. Office documents are not parsed in the credential-bearing chat page.</p>
+  </div>
+);
 
 // --------------------------------------------------------------------------
-// 3. Spreadsheet Viewer (Excel .xlsx / .xls & CSV / TSV)
+// 3. Bounded delimited text viewer (CSV / TSV)
 // --------------------------------------------------------------------------
 const SpreadsheetViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
-  const [sheets, setSheets] = useState<{ name: string; data: any[][] }[]>([]);
-  const [activeSheetIndex, setActiveSheetIndex] = useState(0);
+  const [rows, setRows] = useState<string[][]>([]);
+  const [truncated, setTruncated] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const ext = file.name.split('.').pop()?.toLowerCase() || '';
-  const isCsvOrTsv = ['csv', 'tsv'].includes(ext);
-
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
-
+    const controller = new AbortController();
+    setLoading(true);setError(null);setRows([]);setTruncated(false);setSearchQuery('');
     async function parseSpreadsheet() {
       try {
-        if (isCsvOrTsv) {
-          const text = await (await fetch(file.url)).text();
-          const delimiter = ext === 'tsv' ? '\t' : ',';
-          const lines = text.split(/\r?\n/).filter(line => line.trim().length > 0);
-          const rows = lines.map(line => {
-            // Simple CSV split handling quotes
-            const row: string[] = [];
-            let inQuotes = false;
-            let current = '';
-            for (let i = 0; i < line.length; i++) {
-              const char = line[i];
-              if (char === '"') {
-                inQuotes = !inQuotes;
-              } else if (char === delimiter && !inQuotes) {
-                row.push(current.trim());
-                current = '';
-              } else {
-                current += char;
-              }
-            }
-            row.push(current.trim());
-            return row;
-          });
-
-          if (active) {
-            setSheets([{ name: file.name, data: rows }]);
-            setLoading(false);
-          }
-        } else {
-          // Excel .xlsx or .xls
-          const XLSX = await loadExternalScript(
-            'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
-            'XLSX'
-          );
-
-          const response = await fetch(file.url);
-          const arrayBuffer = await response.arrayBuffer();
-          const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-
-          const extractedSheets = workbook.SheetNames.map((sheetName: string) => {
-            const worksheet = workbook.Sheets[sheetName];
-            const data = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' }) as any[][];
-            return { name: sheetName, data };
-          });
-
-          if (active) {
-            setSheets(extractedSheets);
-            setLoading(false);
-          }
-        }
-      } catch (err: any) {
-        if (active) {
-          setError(err?.message || 'Failed to parse spreadsheet data.');
-          setLoading(false);
-        }
-      }
+        if(file.size>1048576)throw Error('Preview is limited to 1 MB. Download the original for larger files.');
+        const response=await fetch(file.url,{signal:controller.signal});
+        const blob=await response.blob();
+        if(blob.size>1048576)throw Error('Preview is limited to 1 MB. Download the original for larger files.');
+        const result=parseDelimitedPreview(await blob.text(),file.name.toLowerCase().endsWith('.tsv')?'\t':',');
+        if(active){setRows(result.rows);setTruncated(result.truncated);}
+      }catch(err:any){if(active)setError(err?.message||'Failed to parse spreadsheet data.');}
+      finally{if(active)setLoading(false);}
     }
-
-    parseSpreadsheet();
-    return () => {
-      active = false;
-    };
-  }, [file.url, isCsvOrTsv, ext, file.name]);
+    void parseSpreadsheet();
+    return ()=>{active=false;controller.abort();};
+  },[file.url,file.name,file.size]);
 
   if (loading) {
     return (
@@ -232,18 +93,15 @@ const SpreadsheetViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
     );
   }
 
-  if (error || sheets.length === 0) {
+  if (error || rows.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-3 text-neutral-400 p-6 text-center">
         <AlertCircle className="w-8 h-8 text-rose-400" />
         <p className="text-sm text-neutral-300 font-medium">Unable to parse spreadsheet</p>
-        <p className="text-xs text-neutral-500 max-w-sm">{error || 'No sheets found'}</p>
+        <p className="text-xs text-neutral-500 max-w-sm">{error || 'No rows found'}</p>
       </div>
     );
   }
-
-  const currentSheet = sheets[activeSheetIndex] || sheets[0];
-  const rows = currentSheet.data;
 
   // Filter rows based on search
   const filteredRows = searchQuery
@@ -277,7 +135,7 @@ const SpreadsheetViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
           />
         </div>
         <div className="text-xs text-neutral-400 font-mono">
-          {rows.length} rows &bull; {maxCols} cols
+          {rows.length} preview rows &bull; {maxCols} cols {truncated && '(truncated; download full file)'}
         </div>
       </div>
 
@@ -320,25 +178,7 @@ const SpreadsheetViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
         </table>
       </div>
 
-      {/* Sheet Tabs Bar (if multiple sheets exist) */}
-      {sheets.length > 1 && (
-        <div className="flex items-center gap-1 px-3 py-1.5 bg-[#17171B] border-t border-[#25252B] overflow-x-auto">
-          {sheets.map((sheet, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setActiveSheetIndex(idx)}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                activeSheetIndex === idx
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-xs'
-                  : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
-              }`}
-            >
-              {sheet.name}
-            </button>
-          ))}
-        </div>
-      )}
+
     </div>
   );
 };
@@ -593,6 +433,7 @@ export const FilePreviewDrawer: React.FC = () => {
   const ext = previewFile.name.split('.').pop()?.toLowerCase() || '';
   const isDocx = ['docx', 'doc', 'odt'].includes(ext);
   const isSpreadsheet = ['xlsx', 'xls', 'csv', 'tsv'].includes(ext);
+  const isOfficeSpreadsheet = ['xlsx','xls'].includes(ext);
   const isPdf = ext === 'pdf';
   const isHtml = ['html', 'htm'].includes(ext);
   const isImage = ['png', 'jpg', 'jpeg', 'svg', 'webp', 'gif'].includes(ext);
@@ -700,8 +541,8 @@ export const FilePreviewDrawer: React.FC = () => {
         {/* Preview Viewer Body */}
         <div className="flex-1 h-full overflow-hidden relative">
           {isPdf && <PdfViewer file={previewFile} />}
-          {isDocx && <DocxViewer file={previewFile} />}
-          {isSpreadsheet && <SpreadsheetViewer file={previewFile} />}
+          {(isDocx || isOfficeSpreadsheet) && <OfficeDownloadOnly />}
+          {isSpreadsheet && !isOfficeSpreadsheet && <SpreadsheetViewer file={previewFile} />}
           {isHtml && <HtmlViewer file={previewFile} />}
           {isImage && <ImageViewer file={previewFile} />}
           {!isPdf && !isDocx && !isSpreadsheet && !isHtml && !isImage && (
