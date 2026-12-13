@@ -27,3 +27,7 @@ Remaining scope: optional map/3D visualization, autonomous tools for the workben
 ## Batch integration notes
 - All new npm dependencies are isolated in workbench/package.json; the root package and lockfile are unchanged. Workbench dependency installation, lockfile generation and audit are intentionally pending; pinning declared versions does not prove transitive dependency integrity.
 - React and Node workbench inputs remain manual; no arbitrary command execution is exposed from chat. No external service is enabled by default.
+
+## One-command verification
+
+Run `node scripts/verify-runtime-expansion.mjs --quick` for dependency-free contract and HTTP-header tests. Run `node scripts/verify-runtime-expansion.mjs --install --resolve-workbench` once to install locked dependencies, resolve the missing workbench lockfile explicitly, build both workbench modes, type-check the app, run regressions and audit dependencies. Subsequent runs can omit --resolve-workbench after reviewing and committing the workbench lockfile. The script strips ARH_TEST_* and VITE_ARH_* process environment variables; use a clean checkout without local secret-bearing .env files. It writes a local JSON report under .arh-verification/ and exits nonzero if any check fails or is blocked. The report is not proof of browser isolation; complete the manual browser and asset tests above. Dependency installation requires npm registry access and runs standard package lifecycle scripts; review dependencies first.

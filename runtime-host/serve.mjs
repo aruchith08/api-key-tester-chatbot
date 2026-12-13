@@ -9,8 +9,16 @@ if (!['http:','https:'].includes(parent.protocol) || parent.origin !== parent.hr
 const port = Number(process.env.ARH_RUNTIME_PORT || 8788);
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.wasm':'application/wasm','.whl':'application/octet-stream','.zip':'application/zip','.data':'application/octet-stream'};
 const csp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; ";
-createServer(async (req,res)=>{
-  const pathname = new URL(req.url,'http://localhost').pathname;
+const server = createServer(async (req,res)=>{
+  let pathname;
+  try {
+    const target = new URL(req.url, 'http://localhost');
+    if (target.search || target.hash || !req.url.startsWith('/')) throw Error('Invalid request target');
+    pathname = target.pathname;
+  } catch {
+    res.writeHead(400,{'Content-Type':'text/plain; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
+    res.end('Invalid request target');return;
+  }
   const name = pathname === '/' ? '/index.html' : pathname;
   const worker = name === '/python-worker.js';
   const headers = {
@@ -28,4 +36,5 @@ createServer(async (req,res)=>{
     res.writeHead(200,{...headers,'Content-Type':types[extname(file)]||'application/octet-stream'});
     res.end(req.method === 'HEAD' ? undefined : data);
   } catch {res.writeHead(404,headers);res.end('Not found');}
-}).listen(port,'127.0.0.1',()=>console.log('ARH runtime listening on http://127.0.0.1:'+port+'; parent '+parent.origin));
+});
+server.listen(port,'127.0.0.1',()=>console.log('ARH runtime listening on http://127.0.0.1:'+server.address().port+'; parent '+parent.origin));

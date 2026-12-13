@@ -27,6 +27,12 @@ export function validateTextArtifact(args: unknown): { name: string; content: st
     if (p?.version !== 1 || !['react','node'].includes(p.kind) || !p.files || typeof p.files !== 'object' || Array.isArray(p.files)) throw new Error('Invalid ARH project.');
     const entries = Object.entries(p.files);
     if (!entries.length || entries.length > 40 || entries.some(([path,value])=>path.length > 160 || typeof value !== 'string' || !path.split('/').every(part=>/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(part) && !['constructor','prototype','__proto__','node_modules'].includes(part)))) throw new Error('Invalid project files.');
+    const names = new Set(Object.keys(p.files));
+    for (const name of names) {
+      const segments = name.split('/');
+      for (let i=1;i<segments.length;i++) if (names.has(segments.slice(0,i).join('/'))) throw new Error('Conflicting project paths.');
+    }
+    if (p.kind==='react'&&[...names].some(name=>name==='package.json'||name.endsWith('/package.json'))) throw new Error('Custom React package manifests are disabled.');
     if (p.kind==='react'&&!Object.hasOwn(p.files,'App.jsx')&&!Object.hasOwn(p.files,'App.js') || p.kind==='node'&&!Object.hasOwn(p.files,'index.js')) throw new Error('Missing project entry file.');
   }
   return { name, content, mimeType: TEXT_TYPES[ext] };

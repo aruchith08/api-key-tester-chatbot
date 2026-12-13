@@ -11,6 +11,12 @@ export function parseProject(text) {
     if (path.length > 160 || !path.split('/').every(p => /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(p) && !['constructor','prototype','__proto__','node_modules'].includes(p)) || typeof content !== 'string') throw Error('Invalid project path or file contents.');
     files[path] = content;
   }
+  const names = new Set(Object.keys(files));
+  for (const name of names) {
+    const segments = name.split('/');
+    for (let i=1;i<segments.length;i++) if (names.has(segments.slice(0,i).join('/'))) throw Error('Conflicting file and directory paths.');
+  }
+  if (raw.kind === 'react' && Object.keys(files).some(name=>name === 'package.json' || name.endsWith('/package.json'))) throw Error('Custom React package manifests are disabled.');
   if (raw.kind === 'react' && !Object.hasOwn(files,'App.jsx') && !Object.hasOwn(files,'App.js')) throw Error('React projects require App.jsx or App.js.');
   if (raw.kind === 'node' && !Object.hasOwn(files,'index.js')) throw Error('Node projects require index.js.');
   return {version:1,kind:raw.kind,files};

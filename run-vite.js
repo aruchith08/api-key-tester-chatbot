@@ -22,6 +22,10 @@ const child = spawn(process.execPath, [viteBin, ...process.argv.slice(2)], {
   }
 });
 
+child.on('error', (error) => {
+  console.error('Could not launch Vite:', error.message);
+  process.exitCode = 1;
+});
 child.on('exit', (code) => {
-  process.exit(code ?? 0);
+  process.exitCode = code ?? 1;
 });

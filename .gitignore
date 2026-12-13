@@ -31,3 +31,6 @@ dist-ssr
 # Vercel
 .vercel
 
+.arh-verification/
+workbench/dist-web/
+workbench/dist-data/
