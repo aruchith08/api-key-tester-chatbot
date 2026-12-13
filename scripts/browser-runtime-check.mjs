@@ -53,6 +53,21 @@ try{
     await page.getByRole('dialog').getByText('No saved files yet.',{exact:false}).waitFor();
     await page.getByRole('button',{name:'Close saved files'}).click();
   });
+  await check('Untrusted fenced code stays inert in highlighting fallback',async()=>{
+    const payload='<img src="/arh-inert-code-fixture" data-arh-code-fixture="true" onerror="window.__arhCodeExecuted=true">';
+    await page.evaluate(async payload=>{
+      const {useAppStore}=await import('/src/store/appStore.ts');
+      window.__arhCodeExecuted=false;
+      const message=['constructor','unknown-fixture','javascript'].map(lang=>'\x60\x60\x60'+lang+'\n'+payload+'\n\x60\x60\x60').join('\n\n');
+      useAppStore.setState({messages:[{id:'inert-code-fixture',role:'assistant',content:message,timestamp:Date.now()}]});
+    },payload);
+    const code=page.locator('pre code').filter({hasText:payload});
+    await code.first().waitFor();
+    assert.equal(await code.count(),3);
+    assert.equal(await page.locator('[data-arh-code-fixture]').count(),0);
+    assert.equal(await page.evaluate(()=>window.__arhCodeExecuted),false);
+    await page.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');useAppStore.getState().clearChat();});
+  });
   await check('Mobile chat fits viewport',async()=>{
     await page.setViewportSize({width:390,height:844});await page.goto(app);
     await page.getByRole('button',{name:'Agent off',exact:true}).waitFor();

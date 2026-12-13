@@ -43,3 +43,6 @@ See docs/final-verification.md for a consolidated release gate.
 
 ## Provider response safety budgets
 Bound successful decoded HTTP bodies and cumulative decoded SSE traffic to 32 MiB, unsuccessful bodies to 256 KiB. Reject an excessive Content-Length before consumption; count bytes independently for chunked/compressed data; retain HTTP status for oversized error bodies. Split UTF-8 decoding is incremental; cancel/release readers on failure or early exit. No automatic retry, relay or provider change. Test synthetic streams and direct transport with no live key. Budgets are conservative application limits (may reject very large legitimate multimodal payloads), not hard browser process memory limits. Existing 30s/120s timeout and linked cancellation remain.
+
+### Inert code rendering
+CodeBlock now uses only a known own Prism grammar and renders plain escaped React text on unknown language, highlighting exception or blocks over 100,000 characters. Never pass raw model-provided code through dangerouslySetInnerHTML on fallback. Browser regression fixtures cover inherited language names, unknown grammar and ordinary JavaScript, requiring literal markup text rather than created HTML elements. This is app-only security hardening, not a frontend redesign or a change to deployed runtime assets.
