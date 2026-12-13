@@ -1,0 +1,25 @@
+# Final ARH verification checklist
+
+All work remains on arh/runtime-expansion, draft PR #1. No change to Sunday. Do not merge or deploy until checks are completed. Use fake keys for isolation tests; real provider calls are optional, explicitly approved and billed to the connected key.
+
+## Setup and build
+- Main repo: npm ci (existing lockfile), npm run build, npm test.
+- Workbench: npm install --package-lock-only; review exact resolved versions and security advisories, commit lockfile, npm ci, npm test, npm run build. Resolve incompatibilities without disabling security constraints.
+- Provision Python and OCR assets per runtime-host/README.md and workbench/README.md. Configure three distinct runtime origins and verify response headers. Web workbench needs reviewed Sandpack bundler and optional WebContainer license/COOP/COEP.
+- Test all three hosts separately; data host must deny external connections. Do not rely on Vite dev server for CSP.
+
+## Main app regression
+- Key detection, verification, model discovery, vault and existing chat with direct mode; no execution by default.
+- Dual AI-to-AI and compare modes, mobile layout, no cross-session credential mixing.
+- Agent mode: text artifact, project artifact, valid and invalid filenames, save/download/delete/reload and no API secrets in artifacts.
+- Capability Lab: explicit individual requests only; test cancellation, disconnect, model/key change, report export; test failure/unsupported states. Do not equate JSON text with native schema mode or a token event with incremental streaming.
+- Confirm previews use inert HTML, Word text and no executable links; inspect generated HTML/SVG and document inputs.
+
+## Runtime integration
+- Python: valid arithmetic, CSV, bundled package, missing package, cancelled approval, infinite loop timeout, unavailable host, malformed bridge output; fake marker isolation tests per host README.
+- React: import sample project, preview counter, edit and export; cross-origin parent/opener and storage checks. Node: sample script, stop/timeout and disabled licensing gate. No dependency installs or servers in this draft.
+- PDF: embedded text, malformed file, cap; Mermaid: flowchart and rejected directives; SQL: SELECT 42 on both engines, aggregate sample CSV on DuckDB; OCR: known-text PNG and missing asset error.
+- Check that downloads and outputs match input, tabs switch cleanly, workers stop, low-memory devices remain usable, no external requests in data mode.
+- Explicitly record actual results with browser, commit, date, provider/model, pass/fail and limitations. No real tests were executed from the connector environment.
+
+Remaining scope: optional map/3D visualization, autonomous tools for the workbench, native Gemini/Anthropic tool-call adapters, full Node terminal and package lifecycle; not represented as implemented.

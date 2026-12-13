@@ -68,6 +68,17 @@ export async function runAgentToolsTests(server: any, assert: (cond: boolean, ms
     assert(rejected,'Malformed or oversized runtime output rejected');
   }
   assert(!(await sandboxRunner.runPython('print(1)')).success,'No browser/config means no execution');
+  const project = validateTextArtifact({name:'demo.arhapp',content:JSON.stringify({version:1,kind:'react',files:{'App.jsx':'export default function App(){return null;}'}})});
+  assert(project.mimeType==='text/plain','ARH project is inert and downloadable');
+  let invalidProject=false;
+  try { validateTextArtifact({name:'bad.arhapp',content:JSON.stringify({version:1,kind:'node',files:{'../index.js':'x'}})}); } catch { invalidProject=true; }
+  assert(invalidProject,'Project traversal rejected');
+  const {evaluateProbe}=await server.ssrLoadModule('./src/sandbox/capabilityProbe.ts');
+  assert(evaluateProbe('text','ARH_OK',0,[]),'Exact text response passes');
+  assert(!evaluateProbe('stream','ARH_OK',0,[]),'No token event cannot pass stream probe');
+  assert(evaluateProbe('json','{"arh":42}',0,[]),'Valid expected JSON passes');
+  assert(!evaluateProbe('json','{"arh":42,"other":1}',0,[]),'Unexpected JSON fails');
+  assert(evaluateProbe('tool','',0,[{function:{name:'arh_probe_echo',arguments:'{"value":42}'}}]),'Observed tool call passes without execution');
   // 2. parseToolArguments testing
   const objArgs = { code: 'import docx; doc = docx.Document()' };
   assert(parseToolArguments(objArgs).code === objArgs.code, 'parseToolArguments preserves object format');

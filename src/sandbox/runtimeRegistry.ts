@@ -6,7 +6,7 @@ const TEXT_TYPES: Record<string, string> = {
   txt: 'text/plain', md: 'text/markdown', json: 'application/json',
   csv: 'text/csv', tsv: 'text/tab-separated-values', mmd: 'text/plain',
   py: 'text/plain', js: 'text/plain', ts: 'text/plain', sql: 'text/plain',
-  css: 'text/plain'
+  css: 'text/plain', arhapp: 'text/plain'
 };
 const MAX_TEXT_BYTES = 1024 * 1024;
 
@@ -22,6 +22,13 @@ export function validateTextArtifact(args: unknown): { name: string; content: st
   if (!Object.prototype.hasOwnProperty.call(TEXT_TYPES, ext)) throw new Error('Unsupported text file type.');
   if (new TextEncoder().encode(content).byteLength > MAX_TEXT_BYTES) throw new Error('Text artifact exceeds 1 MB.');
   if (ext === 'json') JSON.parse(content);
+  if (ext === 'arhapp') {
+    const p = JSON.parse(content);
+    if (p?.version !== 1 || !['react','node'].includes(p.kind) || !p.files || typeof p.files !== 'object' || Array.isArray(p.files)) throw new Error('Invalid ARH project.');
+    const entries = Object.entries(p.files);
+    if (!entries.length || entries.length > 40 || entries.some(([path,value])=>path.length > 160 || typeof value !== 'string' || !path.split('/').every(part=>/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(part) && !['constructor','prototype','__proto__','node_modules'].includes(part)))) throw new Error('Invalid project files.');
+    if (p.kind==='react'&&!Object.hasOwn(p.files,'App.jsx')&&!Object.hasOwn(p.files,'App.js') || p.kind==='node'&&!Object.hasOwn(p.files,'index.js')) throw new Error('Missing project entry file.');
+  }
   return { name, content, mimeType: TEXT_TYPES[ext] };
 }
 

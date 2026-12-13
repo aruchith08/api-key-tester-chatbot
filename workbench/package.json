@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 8789",
     "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 8789"
+    "preview": "vite preview --host 127.0.0.1 --port 8789",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@codesandbox/sandpack-react": "2.20.0",

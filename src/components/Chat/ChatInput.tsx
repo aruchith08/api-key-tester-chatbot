@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { Plus, Mic, MicOff, ArrowUp, Zap, ChevronDown, Paperclip, Image as ImageIcon, X, Bot } from 'lucide-react';
 import { SavedFiles } from './SavedFiles';
 import { WorkbenchLink } from './WorkbenchLink';
+import { CapabilityLab } from './CapabilityLab';
 import { useAppStore } from '../../store/appStore';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import type { MessageAttachment } from '../../types/chat';
@@ -152,7 +153,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
 
   return (
     <div className={`w-full max-w-[720px] mx-auto transition-all duration-300 ${compact ? 'px-1 sm:px-2' : 'px-2 sm:px-4'}`}>
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button type="button" aria-pressed={isAgentMode} onClick={() => {
           if (!isAgentMode && !window.confirm('Agent Mode may request Python execution on the dedicated runtime. Each Python run requires approval. Never include API keys in code. Continue?')) return;
           setAgentMode(!isAgentMode);
@@ -162,6 +163,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
         </button>
         <SavedFiles />
         <WorkbenchLink />
+        <CapabilityLab />
       </div>
       <div 
         className={`relative bg-[#101013] border border-[#222227] hover:border-[#2D2D34] focus-within:border-[#383842] focus-within:ring-1 focus-within:ring-white/5 transition-all duration-200 shadow-2xl shadow-black/70 ${

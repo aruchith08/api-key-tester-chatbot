@@ -30,3 +30,13 @@ ARH is a standalone bring-your-own-key product: verify a key, discover models an
 Dependency additions must be pinned with an updated npm lockfile and successful build; third-party runtime code must not be imported into the credential-bearing origin without review. No new external service or paid inference is required by Phase 1. Provider-native tool calling is currently implemented in the OpenAI-compatible path; Gemini/Anthropic adapters need separate protocol work and real-provider verification before advertising equivalent agent support. Direct Mode must never auto-execute generated code. Dual Arena stays unchanged until separately tested.
 
 References: https://sandpack.codesandbox.io/docs/guides/hosting-the-bundler ; https://webcontainers.io/guides/quickstart ; https://pglite.dev/docs/filesystems ; https://duckdb.org/docs/stable/clients/wasm/overview ; https://mermaid.js.org/config/schema-docs/config.html
+
+## Batch 3–5 implementation drafts (not installed or browser verified)
+
+- Web workbench: Sandpack React project import/export and explicit preview; optional WebContainer Node.js entry-script execution, gated by licensing and cross-origin isolation. No npm install/terminal/server yet.
+- Data workbench: PDF text extraction, Mermaid rendering, disposable DuckDB CSV queries and PGlite queries, English OCR. Separate origin, lazy modules and manual file input.
+- Chat: inert .arhapp project export and links to configured workbenches; local capability probes for text, streaming events, JSON response text and native OpenAI-compatible tool calls. Reports never include credentials; no code executed in probes.
+- These workbenches are manual import/export tools, not autonomous model tools yet. The app will not automatically transmit uploaded files or generated projects to another origin. Additional integration, actual browser verification and dependency locking remain outstanding.
+- Optional Three.js/Leaflet visualizers are deferred; they are not required for core testing. Do not advertise a full terminal, native structured-output testing, or support for every model.
+
+See docs/final-verification.md for a consolidated release gate.
