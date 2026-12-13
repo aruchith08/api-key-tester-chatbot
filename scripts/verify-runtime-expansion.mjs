@@ -21,7 +21,7 @@ function step(label,command,argv,cwd=root,extraEnv={}){
   return ok;
 }
 function skip(label,reason){results.push({label,status:'blocked',reason});console.error(label+': '+reason);}
-step('Project contract unit tests',process.execPath,['--test','tests/project.test.mjs','tests/sql-values.test.mjs','tests/web-runtime.test.mjs','tests/data-runtime.test.mjs'],workbench);
+step('Project contract unit tests',process.execPath,['--test','tests/project.test.mjs','tests/sql-values.test.mjs','tests/web-runtime.test.mjs','tests/data-runtime.test.mjs','tests/duck-worker.test.mjs'],workbench);
 step('Runtime-host HTTP contract tests',process.execPath,['--test','runtime-host/host.test.mjs']);
 step('Release origin and header contract tests',process.execPath,['--test','scripts/runtime-release.test.mjs']);
 step('Staging HTTP verification contracts',process.execPath,['--test','scripts/verify-runtime-release.test.mjs','scripts/staging-auth.test.mjs']);
