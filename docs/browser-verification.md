@@ -1,4 +1,6 @@
 # Browser verification (CI)
+
+> Integration update. See [release gates](../docs/integration-gates.md) for current status. Earlier draft and setup notes below are historical where they conflict. Workbench dependencies are locked. [Run 49115781431](https://github.com/aruchith08/api-key-tester-chatbot/actions/runs/49115781431) passed both builds and browsers on 482c680 before the geometry changes. This does not certify hosting or live providers.
 The locked CI run 49081116555 at b92cbf3 passed quick checks, main app build, TypeScript, 1,251 regression assertions, both workbench builds and both npm audits. Live provider stages were not run.
 
 A new Chromium job provisions the pinned Pyodide core npm assets and uses a separate temporary Playwright installation (no dependency changes to the main app). App dev origin, Python host and two workbench preview origins are distinct loopback ports. No real API keys or production deployment. The controlled cross-origin endpoint records requests; the worker test requires no request to reach it. Data workbench runs under enforcing preview CSP. Test results must be read from CI, not inferred from this document.

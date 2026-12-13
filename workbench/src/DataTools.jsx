@@ -1,8 +1,12 @@
+import Geometry from './Geometry.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {downloadText} from './project.js';
 import {onceAsync,releaseOwned} from './data-runtime.js';
 const sqlExample="SELECT 42 AS answer";
 export default function DataTools({kind}){
+  return kind==='geo'||kind==='mesh'?<Geometry kind={kind}/>:<ExecutionTools kind={kind}/>;
+}
+function ExecutionTools({kind}){
   const [source,setSource]=useState(kind==='mermaid'?'flowchart TD\n A[Input] --> B[Process]\n B --> C[Result]':sqlExample);
   const [file,setFile]=useState(null),[output,setOutput]=useState(''),[svg,setSvg]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const worker=useRef(null),timer=useRef(null),generation=useRef(0),dispose=useRef(null);

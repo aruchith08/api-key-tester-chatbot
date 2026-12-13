@@ -1,5 +1,7 @@
 # ARH runtime expansion
 
+> Integration update. See [release gates](../docs/integration-gates.md) for current status. Earlier draft and setup notes below are historical where they conflict. Workbench dependencies are locked. [Run 49115781431](https://github.com/aruchith08/api-key-tester-chatbot/actions/runs/49115781431) passed both builds and browsers on 482c680 before the geometry changes. This does not certify hosting or live providers.
+
 ARH is a standalone bring-your-own-key product: verify a key, discover models and capabilities, and turn the key into a usable chatbot. No shared package, memory, deployment, code, or integration with Sunday is planned.
 
 ## Phase 1 — this draft

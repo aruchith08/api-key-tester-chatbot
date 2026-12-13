@@ -476,6 +476,25 @@ try{
     const img=d.getByRole('img',{name:'Rendered Mermaid diagram'});await img.waitFor({timeout:90000});
     await d.waitForFunction(()=>document.querySelector('img[alt="Rendered Mermaid diagram"]')?.naturalWidth>0);
   });
+  await check('Offline GeoJSON and OBJ render and clear',async()=>{
+    for(const name of ['GeoJSON','3D OBJ']){
+      await d.getByRole('button',{name,exact:true}).click();
+      await d.getByRole('button',{name:'Preview geometry'}).click();
+      const canvas=d.locator('canvas[aria-label="Geometry preview"]');
+      await canvas.waitFor();
+      await d.waitForFunction(()=>{
+        const c=document.querySelector('canvas[aria-label="Geometry preview"]');
+        return c&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((value,i)=>i%4===0&&value>180);
+      });
+      if(name==='3D OBJ'){
+        const before=await canvas.evaluate(c=>c.toDataURL());
+        await d.getByRole('slider',{name:'Rotation'}).press('End');
+        await d.waitForFunction(prev=>document.querySelector('canvas[aria-label="Geometry preview"]').toDataURL()!==prev,before);
+      }
+      await d.getByRole('button',{name:'Clear',exact:true}).click();
+      assert.equal(await canvas.count(),0);
+    }
+  });
   await check('React workbench confirmation, bundler gate and project round-trip',async()=>{
     const response=await d.goto(web);
     const headers=await response.allHeaders();

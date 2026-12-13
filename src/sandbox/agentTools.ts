@@ -5,7 +5,7 @@
  */
 
 export const CREATE_TEXT_ARTIFACT_TOOL_NAME = 'create_text_artifact';
-const ARTIFACT_DESCRIPTION = 'Create a downloadable plain-text source or data artifact without executing code. Supported extensions: txt, md, json, csv, tsv, mmd, py, js, ts, sql, css, arhapp. Maximum 1 MB. For a React or Node project use .arhapp JSON: {"version":1,"kind":"react" or "node","files":{"App.jsx":"source"}} (Node requires index.js). User must import and approve execution in the separate workbench. Mermaid is source only.';
+const ARTIFACT_DESCRIPTION = 'Create a downloadable plain-text source or data artifact without executing code. Supported extensions: txt, md, json, csv, tsv, mmd, py, js, ts, sql, css, arhapp, geojson, obj. Use at most 512 KiB and 8000 vertices for GeoJSON (Point, LineString, Polygon) or plain OBJ (v, f, l with positive indices). The user previews geometry manually in Data Workbench. Maximum 1 MB. For a React or Node project use .arhapp JSON: {"version":1,"kind":"react" or "node","files":{"App.jsx":"source"}} (Node requires index.js). User must import and approve execution in the separate workbench. Mermaid is source only.';
 const ARTIFACT_PROPERTIES = {
   name: { type: 'string', description: 'A file name including the extension, without a path.' },
   content: { type: 'string', description: 'Complete text content.' }

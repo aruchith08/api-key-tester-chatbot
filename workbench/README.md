@@ -1,5 +1,9 @@
 # ARH standalone workbench (draft)
 
+> Integration update. See [release gates](../docs/integration-gates.md) for current status. Earlier draft and setup notes below are historical where they conflict. Workbench dependencies are locked. [Run 49115781431](https://github.com/aruchith08/api-key-tester-chatbot/actions/runs/49115781431) passed both builds and browsers on 482c680 before the geometry changes. This does not certify hosting or live providers.
+
+Data mode accepts local GeoJSON points, lines and polygon outlines or a simple OBJ wireframe. Preview manually after review. Geometry stays local with no tiles or material fetches. Limits are 512 KiB, 8,000 vertices, 4,000 paths and 24,000 references. OBJ supports v/f/l with positive indices. GeoJSON uses longitude/latitude without antimeridian wrapping. Clear discards the source and canvas.
+
 A separate build, origin and package from the credential-bearing app, and separate from Sunday. Never deploy it under the main app's domain or give it access to credentials, cookies, APIs, or personal data. Open it in a new tab with noopener/noreferrer. Project files are intentionally transferred by download/import, not shared browser storage or automatic uploads.
 
 Install dependencies in this directory, generate and review package-lock.json, audit dependencies and build before deployment. No lockfile or installed packages have been produced in this environment. Set VITE_ARH_WORKBENCH_MODE=web. Configure VITE_ARH_SANDPACK_BUNDLER_URL to a reviewed separate HTTPS Sandpack bundler. Sandpack's preview can contact its bundler, package/CDN services and external destinations; this is not an offline sandbox. Never use secrets. For Node, only set VITE_ARH_WEBCONTAINER_ENABLED=true after license review and verified COOP/COEP deployment. Node executes index.js, no package install/terminal/server yet. Use a separate origin from the Python runtime.

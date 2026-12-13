@@ -68,6 +68,18 @@ export async function runAgentToolsTests(server: any, assert: (cond: boolean, ms
     assert(rejected,'Malformed or oversized runtime output rejected');
   }
   assert(!(await sandboxRunner.runPython('print(1)')).success,'No browser/config means no execution');
+  for (const name of ['points.geojson','shape.obj']) {
+    assert(validateTextArtifact({name,content:name.endsWith('.obj')?'v 0 0 0':'{"type":"Point","coordinates":[0,0]}'}).mimeType==='text/plain','Geometry stays inert in chat');
+  }
+  for(const args of [
+    {name:'CON.txt',content:''},{name:'stream:secret.txt',content:''},
+    {name:'shape.obj',content:'1'.repeat(524289)},
+    {name:'bad.arhapp',content:JSON.stringify({version:1,kind:'react',files:{'App.jsx':'','lib/Package.JSON':'{}'}})}
+  ]){
+    let denied=false;
+    try{validateTextArtifact(args);}catch{denied=true;}
+    assert(denied,'Unsafe artifact rejected: '+args.name);
+  }
   const project = validateTextArtifact({name:'demo.arhapp',content:JSON.stringify({version:1,kind:'react',files:{'App.jsx':'export default function App(){return null;}'}})});
   assert(project.mimeType==='text/plain','ARH project is inert and downloadable');
   let invalidProject=false;

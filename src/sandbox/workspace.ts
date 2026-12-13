@@ -53,7 +53,9 @@ async function transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjec
 
 export function safeArtifactName(name: string): boolean {
   return typeof name === 'string' && name.length > 0 && name.length <= 160 &&
-    name.trim() === name && name !== '.' && name !== '..' &&
+    name.trim() === name && name !== '.' && name !== '..' && !name.endsWith('.') &&
+    !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name) &&
+    !/[<>:"|?*\u202a-\u202e\u2066-\u2069]/.test(name) &&
     !/[\\/\u0000-\u001f\u007f]/.test(name);
 }
 
