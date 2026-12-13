@@ -509,6 +509,17 @@ try{
     await d.getByRole('button',{name:'Add file',exact:true}).click();
     await d.getByLabel('File contents').fill('export const answer = 42;');
     fixture.files['src/helper.js']='export const answer = 42;';
+    await d.getByText('Project terminal',{exact:true}).click();
+    const command=d.getByLabel('Project command',{exact:true});
+    for(const value of ['cd src','cat helper.js']){
+      await command.fill(value);await command.press('Enter');
+    }
+    const output=d.getByRole('log',{name:'Terminal output'});
+    assert.match(await output.textContent(),/export const answer = 42;/);
+    await command.press('ArrowUp');
+    assert.equal(await command.inputValue(),'cat helper.js');
+    await command.fill('reset');await command.press('Enter');
+    assert.equal(await output.textContent(),'');
     const downloadPromise=d.waitForEvent('download');await d.getByRole('button',{name:'Export project'}).click();
     const download=await downloadPromise;assert.equal(download.suggestedFilename(),'project.arhapp');
     const bytes=[];for await(const chunk of await download.createReadStream())bytes.push(chunk);

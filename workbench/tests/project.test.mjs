@@ -24,3 +24,21 @@ test('reject collisions, traversal and disguised manifests',()=>{
     assert.throws(()=>editProject(sampleReact,'react',path,'','add'));
   }
 });
+
+import {inspect} from '../src/terminal.js';
+test('project commands operate only on validated files',()=>{
+  const files={'src/a.js':'hello\n','index.js':'root'};
+  assert.equal(inspect(files,'','ls').output,'index.js\nsrc/');
+  const dir=inspect(files,'','cd src').cwd;
+  assert.equal(inspect(files,dir,'cat a.js').output,'hello\n');
+  assert.equal(inspect(files,dir,'wc a.js').output,'1 newlines · 6 bytes');
+  assert.equal(inspect(files,dir,'find hello').output,'src/a.js');
+  assert.equal(inspect(files,dir,'cd ..').cwd,'');
+  for(const cmd of ['cat ../../file','cat constructor','ls; pwd','npm install','node index.js','cd missing','cat /etc/passwd'])assert.throws(()=>inspect(files,dir,cmd));
+  assert.ok(inspect({a:'x'.repeat(50000)},'','cat a').output.length<=16384);
+});
+test('manifest review never invokes scripts',()=>{
+  const files={'package.json':'{"scripts":{"install":"throw"},"dependencies":{"a":"^1.0.0"}}'};
+  assert.match(inspect(files,'','deps').output,/Scripts present.*\ndependencies a \^1.0.0 \[review/);
+  assert.throws(()=>inspect({'package.json':'{"dependencies":[]}'},'','deps'));
+});

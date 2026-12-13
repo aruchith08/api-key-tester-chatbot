@@ -1,3 +1,4 @@
+import Terminal from './Terminal.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {editProject,parseProject,sampleReact,sampleNode,downloadText} from './project.js';
 import {validateBundlerURL,bootExclusive} from './web-runtime.js';
@@ -90,6 +91,7 @@ export default function WebTools({kind}) {
       <button disabled={!filename} onClick={()=>edit(filename,'','add')}>Add file</button>
       <button onClick={()=>{if(window.confirm('Remove '+active+'?'))edit(active,'','remove');}}>Remove file</button>
     </fieldset>}
+    {files&&<Terminal key={generation.current} files={files}/>}
     <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();setSource(e.target.value);}} spellCheck={false}/>
     <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={stop} disabled={!busy&&!project}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
     {error&&<p role="alert">{error}</p>}
