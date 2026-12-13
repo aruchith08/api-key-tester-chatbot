@@ -43,3 +43,11 @@ Candidate run 49087238757 passed 1,251 regression assertions, 21 Chromium checks
 ## Batch 04a — Database engines
 
 Candidate upgrade targets are DuckDB-Wasm 1.32.0 (stable, not the dev-tagged 1.33.1 build) and PGlite 0.6.3, based on registry inventory 49083055448. Keep the adopted Pyodide 314 pin unchanged. The candidate runs locked builds, strict type checking, regressions, security audits and 21 real Chromium checks including CSV aggregation, exact wide-integer/decimal serialization, local PostgreSQL execution and CSP. PGlite is pre-1.0 and may introduce breaking changes; adopt only the verified lockfile. PDF.js and Tesseract major upgrades remain separate for clearer diagnosis. No frontend redesign or production deployment.
+
+### Batch 04a adopted
+
+Candidate run 49087451821 passed all 1,251 regression assertions, 21 browser checks, both npm audits (zero reported vulnerabilities), CSV aggregation, exact wide integer/decimal output, and local PGlite execution. Adopted its verified manifests and lockfiles at 37bf101. Runtime verification 49087451851 also passed the adopted Pyodide 314 baseline on Node 22 and 26.
+
+## Batch 04b — Document and OCR engines
+
+Candidate upgrades PDF.js (pdfjs-dist) from 5.4.624 to 6.5.438 and Tesseract.js from 6.0.1 to 7.0.0 using the observed npm stable inventory 49083055448. Retain the current verified Tesseract core 6.1.2 and local English language assets initially; candidate resolution and actual browser execution must establish compatibility. No CDN fallback, weaker CSP, or disabled security checks. Existing real PDF and OCR fixture tests are mandatory, along with the entire runtime test suite. Commit only validated dependency locks. No production deployment or frontend redesign.

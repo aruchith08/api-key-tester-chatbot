@@ -1,9 +1,9 @@
 {
-  "batch": "04a-database-engines",
-  "baseCommit": "9abdc1d75a4f52b0f10d320e52b3c274a6917a4c",
+  "batch": "04b-document-ocr-engines",
+  "baseCommit": "37bf101c970c03ebf4002b02239090404f3c998d",
   "app": {},
   "workbench": {
-    "@duckdb/duckdb-wasm": "1.32.0",
-    "@electric-sql/pglite": "0.6.3"
+    "pdfjs-dist": "6.5.438",
+    "tesseract.js": "7.0.0"
   }
 }
