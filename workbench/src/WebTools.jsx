@@ -1,0 +1,71 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {parseProject,sampleReact,sampleNode,downloadText} from './project.js';
+
+export default function WebTools({kind}) {
+  const [source,setSource]=useState(kind==='node'?sampleNode:sampleReact);
+  const [project,setProject]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[logs,setLogs]=useState('');
+  const [Editor,setEditor]=useState(null);
+  const runtime=useRef(null), generation=useRef(0), timer=useRef(null);
+  function stop(){
+    generation.current++;
+    clearTimeout(timer.current);
+    runtime.current?.teardown();
+    runtime.current=null;
+    setProject(null);setBusy(false);
+  }
+  useEffect(()=>()=>{generation.current++;clearTimeout(timer.current);runtime.current?.teardown();runtime.current=null;},[]);
+  async function run(){
+    stop();setError('');setLogs('');
+    const token=generation.current;
+    try {
+      const p=parseProject(source);
+      if(p.kind!==kind)throw Error('Select the matching runtime.');
+      if(!window.confirm('Run this project in a separate browser environment? Generated code may make network requests. Do not include secrets or private data.'))return;
+      setBusy(true);
+      if(kind==='react'){
+        const bundler=import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL;
+        if(!bundler||new URL(bundler).protocol!=='https:'||new URL(bundler).origin===location.origin)throw Error('Configure a reviewed separate HTTPS Sandpack bundler.');
+        if(Object.keys(p.files).some(f=>f==='package.json'))throw Error('Custom package manifests are disabled in this preview.');
+        const mod=await import('@codesandbox/sandpack-react');
+        if(token!==generation.current)return;
+        setEditor(()=>mod.Sandpack);
+        setProject(p);
+      }else{
+        if(import.meta.env.VITE_ARH_WEBCONTAINER_ENABLED!=='true')throw Error('WebContainers is disabled until licensing and cross-origin deployment are approved.');
+        if(!crossOriginIsolated)throw Error('WebContainers needs cross-origin isolation (COOP/COEP).');
+        const {WebContainer}=await import('@webcontainer/api');
+        if(token!==generation.current)return;
+        const wc=await WebContainer.boot();
+        if(token!==generation.current){wc.teardown();return;}
+        runtime.current=wc;
+        timer.current=setTimeout(()=>{stop();setError('Node execution timed out.');},60000);
+        const tree=Object.create(null);
+        for(const [path,contents] of Object.entries(p.files)){
+          const segments=path.split('/');let at=tree;
+          for(const segment of segments.slice(0,-1)){
+            if(at[segment]&&!at[segment].directory)throw Error('Conflicting project paths.');
+            at[segment]??={directory:Object.create(null)};at=at[segment].directory;
+          }
+          const name=segments.at(-1);if(at[name])throw Error('Conflicting project paths.');at[name]={file:{contents}};
+        }
+        await wc.mount(tree);
+        const proc=await wc.spawn('node',['index.js']);
+        let output='';
+        const read=proc.output.pipeTo(new WritableStream({write(chunk){if(token!==generation.current)return;output=(output+chunk).slice(-65536);setLogs(output);}}));
+        const exit=await proc.exit;await read;
+        if(token!==generation.current)return;
+        setLogs(s=>s+'\nProcess exited: '+exit);stop();
+      }
+    }catch(e){if(token===generation.current){stop();setError(String(e?.message||e));}}
+    finally{if(token===generation.current)setBusy(false);}
+  }
+  return <section><h2>{kind==='react'?'React preview':'Node.js execution'}</h2>
+    <p>Import an ARH project from chat, review its files, then explicitly run it. Node mode runs index.js only; npm install, terminal and live servers are not enabled in this draft.</p>
+    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}try{stop();setSource(JSON.stringify(parseProject(await f.text()),null,2));setError('');}catch(err){setError(err.message);}}}/></label>
+    <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();setSource(e.target.value);}} spellCheck={false}/>
+    <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={stop} disabled={!busy&&!project}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source),null,2));}catch(e){setError(e.message);}}}>Export project</button></div>
+    {error&&<p role="alert">{error}</p>}
+    {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={Object.fromEntries(Object.entries(project.files).map(([k,v])=>['/'+k,v]))} options={{bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
+    {kind==='node'&&<pre aria-live="polite">{logs||'No execution output yet.'}</pre>}
+  </section>;
+}

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Plus, Mic, MicOff, ArrowUp, Zap, ChevronDown, Paperclip, Image as ImageIcon, X, Bot } from 'lucide-react';
 import { SavedFiles } from './SavedFiles';
+import { WorkbenchLink } from './WorkbenchLink';
 import { useAppStore } from '../../store/appStore';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import type { MessageAttachment } from '../../types/chat';
@@ -160,6 +161,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
           {isAgentMode ? 'Agent on' : 'Agent off'}
         </button>
         <SavedFiles />
+        <WorkbenchLink />
       </div>
       <div 
         className={`relative bg-[#101013] border border-[#222227] hover:border-[#2D2D34] focus-within:border-[#383842] focus-within:ring-1 focus-within:ring-white/5 transition-all duration-200 shadow-2xl shadow-black/70 ${

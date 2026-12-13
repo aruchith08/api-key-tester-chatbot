@@ -1,0 +1,7 @@
+# ARH standalone workbench (draft)
+
+A separate build, origin and package from the credential-bearing app, and separate from Sunday. Never deploy it under the main app's domain or give it access to credentials, cookies, APIs, or personal data. Open it in a new tab with noopener/noreferrer. Project files are intentionally transferred by download/import, not shared browser storage or automatic uploads.
+
+Install dependencies in this directory, generate and review package-lock.json, audit dependencies and build before deployment. No lockfile or installed packages have been produced in this environment. Set VITE_ARH_WORKBENCH_MODE=web. Configure VITE_ARH_SANDPACK_BUNDLER_URL to a reviewed separate HTTPS Sandpack bundler. Sandpack's preview can contact its bundler, package/CDN services and external destinations; this is not an offline sandbox. Never use secrets. For Node, only set VITE_ARH_WEBCONTAINER_ENABLED=true after license review and verified COOP/COEP deployment. Node executes index.js, no package install/terminal/server yet. Use a separate origin from the Python runtime.
+
+Run npm run dev inside workbench, then open http://127.0.0.1:8789. In the main app build set VITE_ARH_WEB_WORKBENCH_URL to that URL (production HTTPS). Verify that the opened tab has no opener, no credential storage and no automatic file transfer. Test import/export, path validation, React counter, preview cancellation, Node output/timeout and tab navigation. Test browser compatibility and security before enabling.
