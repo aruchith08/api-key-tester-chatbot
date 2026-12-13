@@ -1,9 +1,9 @@
 {
-  "batch": "03-pyodide314",
-  "baseCommit": "6a9f6ae3036b1849abdc8df67e8b52f18ec05833",
+  "batch": "04a-database-engines",
+  "baseCommit": "9abdc1d75a4f52b0f10d320e52b3c274a6917a4c",
   "app": {},
-  "workbench": {},
-  "runtime": {
-    "pyodide": "314.0.8"
+  "workbench": {
+    "@duckdb/duckdb-wasm": "1.32.0",
+    "@electric-sql/pglite": "0.6.3"
   }
 }

@@ -39,3 +39,7 @@ Tailwind 4.3.5 and its matching PostCSS plugin were adopted at 6a9f6ae with the 
 
 ### Batch 03 adopted
 Candidate run 49087238757 passed 1,251 regression assertions, 21 Chromium checks, both zero-vulnerability npm audits, the exact Python version test, verified NumPy wheel download, worker isolation, timeout and recovery. Adopting its exact runtime pin 314.0.8, with unchanged security boundaries. Baseline run 49087238745 also passed. Full verification on the adopted pin is still required; production hosting remains outstanding.
+
+## Batch 04a — Database engines
+
+Candidate upgrade targets are DuckDB-Wasm 1.32.0 (stable, not the dev-tagged 1.33.1 build) and PGlite 0.6.3, based on registry inventory 49083055448. Keep the adopted Pyodide 314 pin unchanged. The candidate runs locked builds, strict type checking, regressions, security audits and 21 real Chromium checks including CSV aggregation, exact wide-integer/decimal serialization, local PostgreSQL execution and CSP. PGlite is pre-1.0 and may introduce breaking changes; adopt only the verified lockfile. PDF.js and Tesseract major upgrades remain separate for clearer diagnosis. No frontend redesign or production deployment.
