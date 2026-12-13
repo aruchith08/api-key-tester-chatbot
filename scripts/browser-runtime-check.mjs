@@ -70,6 +70,7 @@ try{
       const a={id:'fixture-a',name:'Fixture A',provider:'Groq',capabilities:{text:true,streaming:true}};
       const b={id:'fixture-b',name:'Fixture B',provider:'Groq',capabilities:{text:true,streaming:true}};
       window.__dualCalls=[];window.__dualFail=false;
+      window.__dualState=()=>{const s=useAppStore.getState();return {state:s.autoChatState,turn:s.autoChatCurrentTurn,generating:s.isDualGenerating,error:s.dualMessages.at(-1)?.error,streaming:s.dualMessages.some(m=>m.isStreaming)};};
       ProviderRegistry.resolveAdapter=()=>({async *streamChat(params){
         window.__dualCalls.push({key:params.apiKey,model:params.model,messages:structuredClone(params.messages)});
         if(window.__dualFail){yield {type:'error',error:{message:'Fixture provider failure'}};return;}
@@ -81,7 +82,7 @@ try{
     const send=async(text,button,count)=>{
       await input.fill(text);
       if(button)await dual.getByRole('button',{name:button,exact:true}).click();else await input.press('Enter');
-      await dual.waitForFunction(async n=>{const {useAppStore}=await import('/src/store/appStore.ts');return window.__dualCalls.length===n&&!useAppStore.getState().isDualGenerating;},count);
+      await dual.waitForFunction(n=>window.__dualCalls.length===n&&!window.__dualState().generating&&!window.__dualState().streaming,count);
     };
     await send('Left fixture','Send to AI 1 only',1);
     await send('Right fixture','Send to AI 2 only',2);
@@ -96,19 +97,21 @@ try{
     await dual.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');useAppStore.getState().clearDualChat();window.__dualCalls=[];});
     const start=dual.getByRole('button',{name:'Start Talk',exact:true}).filter({visible:true});
     await start.click();
-    await dual.waitForFunction(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');const s=useAppStore.getState();return window.__dualCalls.length===5&&s.autoChatState==='idle'&&s.autoChatCurrentTurn===5;});
+    await dual.waitForFunction(()=>{const s=window.__dualState();return window.__dualCalls.length===5&&s.state==='idle'&&s.turn===5&&!s.generating&&!s.streaming;});
     const calls=await dual.evaluate(()=>window.__dualCalls);
     assert.deepEqual(calls.map(c=>c.model),['fixture-a','fixture-b','fixture-a','fixture-b','fixture-a']);
     assert.ok(calls[1].messages.some(m=>m.role==='user'&&m.content.includes('Reply fixture-a')));
     await start.click();
-    await dual.waitForFunction(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');const s=useAppStore.getState();return window.__dualCalls.length===10&&s.autoChatState==='idle'&&s.autoChatCurrentTurn===5;});
+    await dual.waitForFunction(()=>{const s=window.__dualState();return window.__dualCalls.length===10&&s.state==='idle'&&s.turn===5&&!s.generating&&!s.streaming;});
+    assert.deepEqual(await dual.evaluate(()=>window.__dualCalls.slice(5).map(c=>c.model)),['fixture-b','fixture-a','fixture-b','fixture-a','fixture-b']);
   });
   await check('Automatic dual conversation stops on provider failure',async()=>{
     await dual.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');useAppStore.getState().clearDualChat();window.__dualCalls=[];window.__dualFail=true;});
     await dual.getByRole('button',{name:'Start Talk',exact:true}).filter({visible:true}).click();
-    await dual.waitForFunction(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');const s=useAppStore.getState();return window.__dualCalls.length===1&&s.autoChatState==='idle'&&!s.isDualGenerating;});
+    await dual.waitForFunction(()=>{const s=window.__dualState();return window.__dualCalls.length===1&&s.state==='idle'&&!s.generating&&!s.streaming&&Boolean(s.error);});
     const state=await dual.evaluate(async()=>{const {useAppStore}=await import('/src/store/appStore.ts');const s=useAppStore.getState();return {turn:s.autoChatCurrentTurn,error:s.dualMessages.at(-1)?.error};});
     assert.equal(state.turn,0);assert.match(state.error,/Fixture provider failure/);
+    await dual.waitForTimeout(1000);assert.equal(await dual.evaluate(()=>window.__dualCalls.length),1,'Unexpected retry after provider failure');
   });
   await dual.close();
   const run=async(code,timeout=60000)=>page.evaluate(async ({code,timeout})=>{
