@@ -2,41 +2,49 @@ name: ARH runtime verification
 on:
   push:
     branches: [arh/runtime-expansion]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: arh-runtime-${{ github.ref }}
+  group: arh-runtime-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   quick:
+    if: github.event_name != 'pull_request' || github.head_ref != 'arh/runtime-expansion'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - run: node scripts/verify-runtime-expansion.mjs --quick
   build:
+    if: github.event_name != 'pull_request' || github.head_ref != 'arh/runtime-expansion'
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '26']
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node }}
       - name: Build, check types, run regressions and audit
         run: node scripts/verify-runtime-expansion.mjs --install
       - name: Preserve verification report and candidate lockfile
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: arh-verification
+          name: arh-verification-node-${{ matrix.node }}
           path: |
             .arh-verification/report.json
             package-lock.json
@@ -45,22 +53,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   browser:
+    if: github.event_name != 'pull_request' || github.head_ref != 'arh/runtime-expansion'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Install locked app and workbench dependencies
         run: |
           npm ci --no-audit --no-fund
           npm ci --prefix workbench --no-audit --no-fund
       - name: Provision isolated test assets
         run: |
-          npm install --prefix "$RUNNER_TEMP/arh-browser" --no-save --ignore-scripts --no-audit --no-fund playwright@1.66.0 pyodide@0.26.4 @tesseract.js-data/eng@1.0.0
+          node scripts/install-browser-deps.mjs "$RUNNER_TEMP/arh-browser"
           node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
           mkdir -p runtime-host/pyodide
           cp "$RUNNER_TEMP/arh-browser/node_modules/pyodide/"{pyodide.mjs,pyodide.asm.js,pyodide.asm.wasm,pyodide-lock.json,python_stdlib.zip} runtime-host/pyodide/
@@ -79,7 +88,7 @@ jobs:
         run: node scripts/browser-runtime-check.mjs
       - name: Preserve browser report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arh-browser-verification
           path: .arh-verification/browser-report.json

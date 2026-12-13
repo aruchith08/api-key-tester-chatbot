@@ -3,6 +3,8 @@ import {readFile,mkdir,writeFile,copyFile,readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 const root=process.cwd();
+const versions=JSON.parse(await readFile(new URL('./runtime-versions.json',import.meta.url),'utf8'));
+if(!/^\d+\.\d+\.\d+$/.test(versions.pyodide))throw Error('Expected exact Pyodide version.');
 const py=join(root,'runtime-host/pyodide');
 const lock=JSON.parse(await readFile(join(py,'pyodide-lock.json'),'utf8'));
 const done=new Set();
@@ -11,7 +13,7 @@ async function packageWheel(name){
   const p=lock.packages[name];
   if(!p||typeof p.file_name!=='string'||!/^[a-zA-Z0-9_.+-]+$/.test(p.file_name)||!/^[a-f0-9]{64}$/i.test(p.sha256))throw Error('Invalid locked package: '+name);
   for(const dep of p.depends||[])await packageWheel(dep);
-  const res=await fetch('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'+p.file_name,{redirect:'error',signal:AbortSignal.timeout(90000)});
+  const res=await fetch('https://cdn.jsdelivr.net/pyodide/v'+versions.pyodide+'/full/'+p.file_name,{redirect:'error',signal:AbortSignal.timeout(90000)});
   if(!res.ok)throw Error('Wheel download failed: '+name+' '+res.status);
   const bytes=Buffer.from(await res.arrayBuffer());
   if(createHash('sha256').update(bytes).digest('hex')!==p.sha256.toLowerCase())throw Error('Hash mismatch: '+name);
