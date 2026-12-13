@@ -32,6 +32,7 @@ jobs:
         working-directory: workbench
         env:
           VITE_ARH_WORKBENCH_MODE: web
+          VITE_ARH_WEB_CANDIDATE_COEP: credentialless
           VITE_ARH_SANDPACK_BUNDLER_URL: https://sandpack-bundler.codesandbox.io
           VITE_ARH_WEBCONTAINER_ENABLED: 'true'
         run: npm run build -- --outDir dist-candidate

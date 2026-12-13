@@ -8,8 +8,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const wb=join(root,'workbench'),url='http://127.0.0.1:8799/';
 const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>['PATH','HOME','TMPDIR','TMP','TEMP','LANG','LC_ALL','CI','PLAYWRIGHT_BROWSERS_PATH','LD_LIBRARY_PATH','SYSTEMROOT','DISPLAY','XDG_RUNTIME_DIR'].includes(k)));
-const server=spawn(process.execPath,[join(wb,'node_modules/vite/bin/vite.js'),'preview','--host','127.0.0.1','--port','8799','--strictPort','--outDir','dist-candidate'],{cwd:wb,env:{...env,VITE_ARH_WORKBENCH_MODE:'web'},stdio:'inherit'});
-const results=[],hosts=new Set(),issues=[];
+const server=spawn(process.execPath,[join(wb,'node_modules/vite/bin/vite.js'),'preview','--host','127.0.0.1','--port','8799','--strictPort','--outDir','dist-candidate'],{cwd:wb,env:{...env,VITE_ARH_WORKBENCH_MODE:'web',VITE_ARH_WEB_CANDIDATE_COEP:'credentialless'},stdio:'inherit'});
+const results=[],hosts=new Set(),issues=[],blocked=[];
 let browser;
 try{
   for(let i=0;;i++){
@@ -30,7 +30,14 @@ try{
       const p=await ctx.newPage();
       p.setDefaultTimeout(15000);
       p.on('dialog',d=>d.accept());
-      assert.equal((await p.goto(url)).status(),200);
+      const cdp=await ctx.newCDPSession(p);
+      await cdp.send('Network.enable');
+      cdp.on('Network.loadingFailed',e=>{
+        if(e.blockedReason&&blocked.length<60)blocked.push({test:name,reason:String(e.blockedReason).slice(0,80),type:String(e.type).slice(0,40)});
+      });
+      const response=await p.goto(url);
+      assert.equal(response.status(),200);
+      assert.equal((await response.allHeaders())['cross-origin-embedder-policy'],'credentialless');
       assert.equal(await p.evaluate(()=>crossOriginIsolated),true);
       await p.getByRole('heading',{name:'ARH Web Workbench'}).waitFor();
       await fn(p);
@@ -76,6 +83,6 @@ try{
   await browser?.close();
   server.kill();
   await mkdir(join(root,'.arh-verification'),{recursive:true});
-  await writeFile(join(root,'.arh-verification/web-runtime-candidate.json'),JSON.stringify({results,observedHttpsHosts:[...hosts].sort(),networkFailures:issues,limitations:['Local synthetic POC; not deployed','No production licensing approval','No real API credentials or private projects','Not an egress enforcement test; service workers may make unobserved network requests','Chromium only']},null,2));
+  await writeFile(join(root,'.arh-verification/web-runtime-candidate.json'),JSON.stringify({results,observedHttpsHosts:[...hosts].sort(),networkFailures:issues,blockedReasons:blocked,coep:'credentialless',limitations:['Local synthetic POC; not deployed','No production licensing approval','No real API credentials or private projects','Not an egress enforcement test; service workers may make unobserved network requests','Chromium only']},null,2));
 }
 if(results.length!==2||results.some(x=>x.status!=='passed'))process.exitCode=1;

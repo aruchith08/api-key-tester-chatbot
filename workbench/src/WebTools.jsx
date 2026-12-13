@@ -19,6 +19,7 @@ export default function WebTools({kind}) {
     stop();setError('');setLogs('');
     const token=generation.current;
     try {
+      if(import.meta.env.VITE_ARH_WEB_CANDIDATE_COEP==='credentialless'&&location.origin!=='http://127.0.0.1:8799')throw Error('Experimental build is restricted to the local test origin.');
       const p=parseProject(source);
       if(p.kind!==kind)throw Error('Select the matching runtime.');
       if(!window.confirm('Run this project in a separate browser environment? Generated code may make network requests. Do not include secrets or private data.'))return;
@@ -36,7 +37,7 @@ export default function WebTools({kind}) {
         const {WebContainer}=await import('@webcontainer/api');
         if(token!==generation.current)return;
         timer.current=setTimeout(()=>{stop();setError('Node startup or execution timed out.');},60000);
-        const wc=await bootExclusive(()=>WebContainer.boot(),()=>token===generation.current);
+        const wc=await bootExclusive(()=>WebContainer.boot(import.meta.env.VITE_ARH_WEB_CANDIDATE_COEP==='credentialless'?{coep:'credentialless'}:undefined),()=>token===generation.current);
         if(!wc)return;
         if(token!==generation.current){wc.teardown();return;}
         runtime.current=wc;

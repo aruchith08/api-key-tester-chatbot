@@ -66,7 +66,7 @@ async function copyWorkbench(kind){
 }
 async function main(){
   const [app,python,web,data]=validateReleaseOrigins(envNames.map(n=>process.env[n]));
-  if(process.env.VITE_ARH_WEBCONTAINER_ENABLED==='true'||process.env.VITE_ARH_SANDPACK_BUNDLER_URL)throw Error('This release preparation supports disabled external web runtimes only.');
+  if(process.env.VITE_ARH_WEBCONTAINER_ENABLED==='true'||process.env.VITE_ARH_SANDPACK_BUNDLER_URL||process.env.VITE_ARH_WEB_CANDIDATE_COEP)throw Error('This release preparation supports disabled external web runtimes only.');
   await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
   const versions=JSON.parse(await readFile(join(root,'scripts/runtime-versions.json'),'utf8'));
   const py=join(root,'runtime-host/pyodide'),lock=JSON.parse(await readFile(join(py,'pyodide-lock.json'),'utf8'));
