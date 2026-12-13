@@ -9,6 +9,11 @@ ARH is a standalone bring-your-own-key product: verify a key, discover models an
 - Existing key detection, provider requests, Dual Arena and chat remain the primary product.
 - Do not describe worker isolation as a security boundary: a same-origin worker can access origin resources and network. Treat generated code as untrusted; use Agent Mode only with trusted code until separate-origin isolation is delivered. Never place API keys in generated files or tool arguments. Browser storage is not an encrypted vault.
 
+## Phase 2 — implementation draft, NOT browser verified
+- Dedicated static runtime host under runtime-host/ with HTTP CSP and a one-run worker. The app requires VITE_ARH_RUNTIME_URL and exact origin/source/run ID. No same-origin fallback; manual approval before each Python run.
+- Output validated in the bridge and the app. HTML/SVG blob types are inert; DOCX preview displays raw text; HTML preview disables scripts/forms/popups.
+- Local host setup and security acceptance checks in runtime-host/README.md. Assets not vendored and host not deployed. Only bundled packages work; no automatic PyPI installation. The original worker is retired from app execution. Same-origin static fetches on the runtime host remain allowed. Full browser validation, including cancellation and denied external requests, is a release gate.
+
 ## Phases and release gates
 
 | Phase | Technology | Scope | Acceptance gate |

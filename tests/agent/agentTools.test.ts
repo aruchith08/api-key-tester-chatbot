@@ -46,34 +46,28 @@ export async function runAgentToolsTests(server: any, assert: (cond: boolean, ms
     } finally { URL.revokeObjectURL(file.url); }
   }
   const { sandboxRunner } = await server.ssrLoadModule('./src/sandbox/sandboxRunner.ts');
-  const originalWorker = globalThis.Worker;
-  let terminated = 0;
-  class TestWorker {
-    onmessage: any = null;
-    onerror: any = null;
-    onmessageerror: any = null;
-    postMessage() { /* deliberately hangs */ }
-    terminate() { terminated++; }
+  const { runtimeUrl, isRuntimeMessage, collectRuntimeFiles } = await server.ssrLoadModule('./src/sandbox/runtimeProtocol.ts');
+  assert(runtimeUrl('https://runtime.example.net/', 'https://app.example.com').origin === 'https://runtime.example.net', 'Dedicated HTTPS origin accepted');
+  for (const url of [undefined, 'https://app.example.com/', 'http://runtime.example.net/', 'https://app.example.com:8443/', 'https://runtime.example.net/?key=secret', 'https://user:pass@runtime.example.net/']) {
+    let rejected = false;
+    try { runtimeUrl(url, 'https://app.example.com'); } catch { rejected = true; }
+    assert(rejected, 'Unsafe runtime configuration rejected: ' + url);
   }
-  try {
-    (globalThis as any).Worker = TestWorker;
-    const pending = sandboxRunner.runPython('while True: pass', undefined, 1000);
-    const duplicate = await sandboxRunner.runPython('print(1)');
-    assert(!duplicate.success, 'Concurrent Python execution is rejected');
-    sandboxRunner.terminate();
-    const cancelled = await pending;
-    assert(!cancelled.success && terminated === 1, 'Explicit termination resolves pending run');
-    const timedOut = await sandboxRunner.runPython('while True: pass', undefined, 5);
-    assert(!timedOut.success && terminated === 2, 'Timeout actually terminates worker');
-    const controller = new AbortController();
-    const aborted = sandboxRunner.runPython('while True: pass', undefined, 1000, controller.signal);
-    controller.abort();
-    assert(!(await aborted).success && terminated === 3, 'Abort terminates Python worker');
-  } finally {
-    sandboxRunner.terminate();
-    if (originalWorker === undefined) delete (globalThis as any).Worker;
-    else (globalThis as any).Worker = originalWorker;
+  const source = {};
+  const event = {origin:'https://runtime.example.net',source,data:{protocol:'arh-runtime-v1',id:'run-1'}};
+  assert(isRuntimeMessage(event,event.origin,source,'run-1'), 'Correct origin, source and ID accepted');
+  assert(!isRuntimeMessage({...event,origin:'https://evil.example'},event.origin,source,'run-1'), 'Wrong origin rejected');
+  assert(!isRuntimeMessage(event,event.origin,{},'run-1'), 'Wrong window rejected');
+  assert(!isRuntimeMessage(event,event.origin,source,'run-2'), 'Wrong ID rejected');
+  const active = collectRuntimeFiles([{name:'page.html',data:new Uint8Array([65]).buffer,mimeType:'text/html'}]);
+  assert(active[0].mimeType === 'text/plain', 'Active HTML cannot set its own blob MIME');
+  active.forEach((f:any)=>URL.revokeObjectURL(f.url));
+  for (const bad of [[{name:'../a.txt',data:new ArrayBuffer(1)}],[{name:'a.txt',data:new ArrayBuffer(10*1024*1024+1)}],null]) {
+    let rejected = false;
+    try { collectRuntimeFiles(bad); } catch { rejected = true; }
+    assert(rejected,'Malformed or oversized runtime output rejected');
   }
+  assert(!(await sandboxRunner.runPython('print(1)')).success,'No browser/config means no execution');
   // 2. parseToolArguments testing
   const objArgs = { code: 'import docx; doc = docx.Document()' };
   assert(parseToolArguments(objArgs).code === objArgs.code, 'parseToolArguments preserves object format');

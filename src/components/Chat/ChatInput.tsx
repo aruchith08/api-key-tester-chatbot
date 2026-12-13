@@ -153,7 +153,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
     <div className={`w-full max-w-[720px] mx-auto transition-all duration-300 ${compact ? 'px-1 sm:px-2' : 'px-2 sm:px-4'}`}>
       <div className="flex items-center justify-end gap-2">
         <button type="button" aria-pressed={isAgentMode} onClick={() => {
-          if (!isAgentMode && !window.confirm('Agent Mode can run model-generated code in a browser worker. Only enable it for trusted tasks; it is not a fully isolated security boundary. Continue?')) return;
+          if (!isAgentMode && !window.confirm('Agent Mode may request Python execution on the dedicated runtime. Each Python run requires approval. Never include API keys in code. Continue?')) return;
           setAgentMode(!isAgentMode);
         }} className="inline-flex min-h-11 items-center gap-1.5 px-2 rounded-lg text-xs text-neutral-300 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
           <Bot className="w-4 h-4" aria-hidden="true" />
@@ -268,7 +268,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, compact = false })
                   type="button"
                   onClick={() => {
                     const next = !isAgentMode;
-                    if (next && !window.confirm('Agent Mode can run model-generated code in a browser worker. Only enable it for trusted tasks; it is not a fully isolated security boundary. Continue?')) return;
+                    if (next && !window.confirm('Agent Mode may request Python execution on the dedicated runtime. Each Python run requires approval. Never include API keys in code. Continue?')) return;
                     setAgentMode(next);
                     showNotification(next ? '🤖 Agent Mode enabled' : '💬 Direct Mode enabled');
                     setIsAttachmentOpen(false);

@@ -93,7 +93,7 @@ const DocxViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
         const response = await fetch(file.url);
         const arrayBuffer = await response.arrayBuffer();
 
-        const result = await mammoth.convertToHtml({ arrayBuffer });
+        const result = await mammoth.extractRawText({ arrayBuffer });
         if (active) {
           setHtmlContent(result.value);
           setLoading(false);
@@ -134,7 +134,7 @@ const DocxViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
   return (
     <div className="w-full h-full overflow-y-auto p-4 sm:p-8 bg-[#0E0E10] flex justify-center">
       <div className="w-full max-w-3xl bg-[#1A1A1E] text-neutral-100 p-8 sm:p-12 rounded-xl shadow-2xl border border-[#27272D] prose prose-invert prose-blue max-w-none prose-table:border prose-table:border-[#33333A] prose-th:bg-[#222228] prose-th:p-2 prose-td:p-2 prose-td:border prose-td:border-[#2D2D35] prose-headings:font-semibold prose-headings:text-neutral-100">
-        <div dangerouslySetInnerHTML={{ __html: htmlContent || '<p className="text-neutral-500 italic">Empty document.</p>' }} />
+        <div className="whitespace-pre-wrap break-words">{htmlContent || 'Empty document.'}</div>
       </div>
     </div>
   );
@@ -410,8 +410,9 @@ const HtmlViewer: React.FC<{ file: GeneratedFile }> = ({ file }) => {
       <div className="flex-1 h-full overflow-auto">
         {activeTab === 'preview' ? (
           <iframe
-            srcDoc={htmlContent}
-            sandbox="allow-scripts allow-forms allow-popups"
+            srcDoc={'<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">' + htmlContent}
+            sandbox=""
+            referrerPolicy="no-referrer"
             title={file.name}
             className="w-full h-full border-0 bg-white"
           />
