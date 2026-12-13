@@ -90,6 +90,54 @@ try{
   await check('Python recovers after cancellation',async()=>{
     const r=await run("print('RECOVERED')");assert.equal(r.success,true,JSON.stringify(r));assert.match(r.stdout,/RECOVERED/);
   });
+  await check('Bundled NumPy and standard library document source',async()=>{
+    const r=await run("import numpy as np\nfrom pathlib import Path\nprint(int(np.array([10,20,12]).sum()))\nPath('report.html').write_text('<h1>ARH report</h1><p>42</p>',encoding='utf-8')");
+    assert.equal(r.success,true,JSON.stringify(r));assert.match(r.stdout,/42/);
+    assert.deepEqual(r.files,[{name:'report.html',text:'<h1>ARH report</h1><p>42</p>'}]);
+  });
+  await check('Mock provider agent tool loop creates actual artifact',async()=>{
+    await page.evaluate(async()=>{
+      const {ProviderRegistry}=await import('/src/providers/registry.ts');
+      const {useAppStore}=await import('/src/store/appStore.ts');
+      const provider=ProviderRegistry.getById('groq');
+      const model={id:'arh-fixture-model',name:'Fixture',provider:'Groq',capabilities:{text:true,tools:true,streaming:true}};
+      const calls=[];
+      window.__arhMockCalls=calls;
+      ProviderRegistry.resolveAdapter=()=>({async *streamChat(params){
+        calls.push({key:params.apiKey,model:params.model,tools:params.tools?.map(t=>t.function.name),messages:structuredClone(params.messages)});
+        if(params.messages.some(m=>m.role==='tool')){
+          yield {type:'token',content:'Fixture artifact complete'};yield {type:'complete'};return;
+        }
+        yield {type:'tool_calls',toolCalls:[{id:'arh-fixture-tool',type:'function',function:{name:'create_text_artifact',arguments:JSON.stringify({name:'ci-result.csv',content:'x,y\n1,2\n'})}}]};
+        yield {type:'complete'};
+      }});
+      useAppStore.setState({apiKey:'DUMMY_CI_ONLY',selectedProvider:provider,selectedModel:model,models:[model],isAgentMode:true});
+    });
+    const input=page.getByPlaceholder('How can I help you today?');await input.fill('Create fixture CSV');await input.press('Enter');
+    await page.getByText('Fixture artifact complete',{exact:true}).waitFor();
+    const result=await page.evaluate(async()=>{
+      const {useAppStore}=await import('/src/store/appStore.ts');
+      const messages=useAppStore.getState().messages;
+      const artifact=messages.flatMap(m=>m.execution?.files||[]).find(f=>f.name==='ci-result.csv');
+      return {calls:window.__arhMockCalls.map(c=>({key:c.key,tools:c.tools,toolResults:c.messages.filter(m=>m.role==='tool')})),content:artifact?await(await fetch(artifact.url)).text():null};
+    });
+    assert.equal(result.calls.length,2);assert.equal(result.calls[0].key,'DUMMY_CI_ONLY');assert.ok(result.calls[0].tools.includes('create_text_artifact'));
+    assert.match(result.calls[1].toolResults[0].content,/Status: Success/);assert.equal(result.content,'x,y\n1,2\n');
+    await page.getByRole('button',{name:'Save',exact:true}).click();
+    await page.getByRole('button',{name:'Saved',exact:true}).waitFor();
+  });
+  await check('IndexedDB artifact survives reload, downloads and deletes',async()=>{
+    await page.reload();await page.getByRole('button',{name:'Saved files',exact:true}).click();
+    const dialog=page.getByRole('dialog');await dialog.getByText('ci-result.csv',{exact:true}).waitFor();
+    const downloadPromise=page.waitForEvent('download');
+    await dialog.getByRole('button',{name:'Download ci-result.csv'}).click();
+    const download=await downloadPromise;assert.equal(download.suggestedFilename(),'ci-result.csv');
+    const chunks=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+    assert.equal(Buffer.concat(chunks).toString(),'x,y\n1,2\n');
+    await dialog.getByRole('button',{name:'Delete ci-result.csv'}).click();
+    await dialog.getByText('No saved files yet.',{exact:false}).waitFor();
+    await dialog.getByRole('button',{name:'Close saved files'}).click();
+  });
   const d=await ctx.newPage();d.setDefaultTimeout(90000);
   await check('Data workbench enforcing CSP',async()=>{
     const response=await d.goto(data);assert.match((await response.allHeaders())['content-security-policy'],/connect-src 'self'/);
@@ -104,6 +152,37 @@ try{
       const parsed=JSON.parse(await d.locator('pre').textContent());assert.equal(Number(parsed.rows[0].answer),42);
     });
   }
+  await check('DuckDB CSV aggregation',async()=>{
+    await d.getByRole('button',{name:'DuckDB',exact:true}).click();
+    await d.locator('input[type=file]').setInputFiles({name:'sample.csv',mimeType:'text/csv',buffer:Buffer.from('amount\n10\n20\n12\n')});
+    await d.locator('textarea').fill("SELECT sum(amount) AS total FROM read_csv_auto('input.csv')");
+    await d.getByRole('button',{name:'Run',exact:true}).click();
+    await d.waitForFunction(()=>document.querySelector('pre')||document.querySelector('[role=alert]'),{},{timeout:90000});
+    assert.deepEqual(await d.getByRole('alert').allTextContents(),[]);
+    assert.equal(Number(JSON.parse(await d.locator('pre').textContent()).rows[0].total),42);
+  });
+  await check('PDF.js extracts real PDF text',async()=>{
+    const fixture=await ctx.newPage();
+    let pdf;
+    try{await fixture.setContent('<html><body><h1>ARH PDF FIXTURE 42</h1></body></html>');pdf=await fixture.pdf({format:'A4'});}finally{await fixture.close();}
+    await d.getByRole('button',{name:'PDF',exact:true}).click();
+    await d.locator('input[type=file]').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:pdf});
+    await d.getByRole('button',{name:'Run',exact:true}).click();
+    await d.waitForFunction(()=>document.querySelector('pre')||document.querySelector('[role=alert]'),{},{timeout:90000});
+    assert.deepEqual(await d.getByRole('alert').allTextContents(),[]);
+    assert.match(await d.locator('pre').textContent(),/ARH PDF FIXTURE 42/);
+  });
+  await check('Tesseract recognizes English fixture locally',async()=>{
+    const fixture=await ctx.newPage();
+    let png;
+    try{await fixture.setViewportSize({width:800,height:200});await fixture.setContent('<html><body style="margin:0;background:white;color:black;font: bold 56px Arial;padding:40px">ARH TEST 42</body></html>');png=await fixture.screenshot({type:'png'});}finally{await fixture.close();}
+    await d.getByRole('button',{name:'OCR',exact:true}).click();
+    await d.locator('input[type=file]').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:png});
+    await d.getByRole('button',{name:'Run',exact:true}).click();
+    await d.waitForFunction(()=>document.querySelector('pre')||document.querySelector('[role=alert]'),{},{timeout:90000});
+    assert.deepEqual(await d.getByRole('alert').allTextContents(),[]);
+    assert.match((await d.locator('pre').textContent()).replace(/\s+/g,' '),/ARH TEST 42/i);
+  });
   await check('Mermaid renders an image',async()=>{
     await d.getByRole('button',{name:'Mermaid',exact:true}).click();
     await d.getByRole('button',{name:'Run',exact:true}).click();
@@ -122,7 +201,7 @@ finally{
   await browser?.close();
   for(const p of children)p.kill();
   target.close();
-  writeFileSync(join(output,'browser-report.json'),JSON.stringify({results,notCovered:['Real AI API requests','Production hosts','Sandpack live preview','WebContainers execution','OCR assets','Third-party Python packages','Firefox and real mobile devices']},null,2));
+  writeFileSync(join(output,'browser-report.json'),JSON.stringify({results,notCovered:['Real AI API requests','Production hosts','Sandpack live preview','WebContainers execution','Other OCR languages','Python packages beyond NumPy','Firefox and real mobile devices']},null,2));
   console.table(results.map(({name,status})=>({name,status})));
   if(results.some(r=>r.status!=='passed'))process.exitCode=1;
 }

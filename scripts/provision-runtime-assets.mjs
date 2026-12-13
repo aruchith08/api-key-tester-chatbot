@@ -1,0 +1,29 @@
+// Provision public, pinned test assets only. Run in the clean CI checkout.
+import {readFile,mkdir,writeFile,copyFile,readdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+const root=process.cwd();
+const py=join(root,'runtime-host/pyodide');
+const lock=JSON.parse(await readFile(join(py,'pyodide-lock.json'),'utf8'));
+const done=new Set();
+async function packageWheel(name){
+  if(done.has(name))return;done.add(name);
+  const p=lock.packages[name];
+  if(!p||typeof p.file_name!=='string'||!/^[a-zA-Z0-9_.+-]+$/.test(p.file_name)||!/^[a-f0-9]{64}$/i.test(p.sha256))throw Error('Invalid locked package: '+name);
+  for(const dep of p.depends||[])await packageWheel(dep);
+  const res=await fetch('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'+p.file_name,{redirect:'error',signal:AbortSignal.timeout(90000)});
+  if(!res.ok)throw Error('Wheel download failed: '+name+' '+res.status);
+  const bytes=Buffer.from(await res.arrayBuffer());
+  if(createHash('sha256').update(bytes).digest('hex')!==p.sha256.toLowerCase())throw Error('Hash mismatch: '+name);
+  await writeFile(join(py,p.file_name),bytes);
+  console.log('Verified wheel: '+name);
+}
+await packageWheel('numpy');
+const modules=join(root,'workbench/node_modules');
+const publicDir=join(root,'workbench/public/ocr');
+await mkdir(join(publicDir,'core'),{recursive:true});await mkdir(join(publicDir,'lang'),{recursive:true});
+await copyFile(join(modules,'tesseract.js/dist/worker.min.js'),join(publicDir,'worker.min.js'));
+const core=join(modules,'tesseract.js-core');
+for(const name of await readdir(core))if(/\.wasm(?:\.js)?$/.test(name))await copyFile(join(core,name),join(publicDir,'core',name));
+await copyFile(join(process.env.ARH_BROWSER_DEPS,'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),join(publicDir,'lang/eng.traineddata.gz'));
+console.log('Local OCR assets provisioned.');

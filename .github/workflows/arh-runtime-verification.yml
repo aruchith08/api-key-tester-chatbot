@@ -60,10 +60,14 @@ jobs:
           npm ci --prefix workbench --no-audit --no-fund
       - name: Provision isolated test assets
         run: |
-          npm install --prefix "$RUNNER_TEMP/arh-browser" --no-save --ignore-scripts --no-audit --no-fund playwright@1.66.0 pyodide@0.26.4
+          npm install --prefix "$RUNNER_TEMP/arh-browser" --no-save --ignore-scripts --no-audit --no-fund playwright@1.66.0 pyodide@0.26.4 @tesseract.js-data/eng@1.0.0
           node "$RUNNER_TEMP/arh-browser/node_modules/playwright/cli.js" install --with-deps chromium
           mkdir -p runtime-host/pyodide
           cp "$RUNNER_TEMP/arh-browser/node_modules/pyodide/"{pyodide.mjs,pyodide.asm.js,pyodide.asm.wasm,pyodide-lock.json,python_stdlib.zip} runtime-host/pyodide/
+      - name: Provision verified NumPy and local OCR assets
+        env:
+          ARH_BROWSER_DEPS: ${{ runner.temp }}/arh-browser
+        run: node scripts/provision-runtime-assets.mjs
       - name: Build workbench fixtures
         working-directory: workbench
         run: |
