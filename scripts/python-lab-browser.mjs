@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+
+export async function verifyPythonLab(page) {
+  const button = name => page.getByRole('button', {name, exact:true});
+  const frame = page.locator('iframe[title="ARH Python execution"]');
+  const file = page.getByLabel('Python input file');
+  const review = page.getByRole('dialog',{name:'Review Python code'});
+  const upload = (name,buffer) => file.setInputFiles({name,mimeType:'text/plain',buffer});
+  await button('Tools').click();
+  await button('Open Python lab').click();
+  await upload('large.csv', Buffer.alloc(32769));
+  await page.getByText(/Choose a nonempty UTF-8/).waitFor();
+  await upload('numbers.json', Buffer.from('[5,10,15]'));
+  await page.getByText(/DATA · json/).waitFor();
+  await button('Review and run').click();
+  await review.getByText(/DATA = "\[5,10,15\]"/).waitFor();
+  await review.getByRole('button',{name:'Cancel'}).click();
+  await page.getByText('Execution declined.',{exact:true}).waitFor();
+  assert.equal(await frame.count(),0);
+  await upload('input.csv',Buffer.from('x,comment\n10,"quote"\n30,\\nprint(999)\n'));
+  await page.getByText(/DATA · csv/).waitFor();
+  await button('Review and run').click();
+  await review.getByRole('button',{name:'Run Python'}).click();
+  const out = page.locator('pre[aria-label="Python output"]');
+  await out.waitFor({timeout:95000});
+  assert.match(await out.innerText(),/Rows: 2 Mean: 20\.0/);
+  assert.doesNotMatch(await out.innerText(),/999/);
+  await page.getByRole('img',{name:'Python series'}).waitFor();
+  await page.getByRole('button',{name:/Download summary\.json/}).waitFor();
+  assert.equal(await frame.count(),0);
+  await page.getByLabel('Python source').fill('while True: pass');
+  assert.equal(await out.count(),0);
+  await button('Review and run').click();
+  await review.getByRole('button',{name:'Run Python'}).click();
+  await frame.waitFor({state:'attached'});
+  await button('Stop Python').click();
+  await page.getByText('Execution cancelled.',{exact:true}).waitFor();
+  assert.equal(await frame.count(),0);
+  await button('Close Python lab').click();
+  await button('Close tools').click();
+  assert.equal(await page.locator('[data-arh-message]').count(),0);
+  assert.equal(await page.getByRole('textbox',{name:'Chat message',exact:true}).inputValue(),'');
+}

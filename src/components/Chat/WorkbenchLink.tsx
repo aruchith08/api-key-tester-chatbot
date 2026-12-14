@@ -1,3 +1,4 @@
+import { PythonLab } from './PythonLab';
 import { AgentTaskImport } from './AgentTaskImport';
 import { useRef, useState } from 'react';
 import { CodeXml, Database, FileCode2, PanelsTopLeft, X } from 'lucide-react';
@@ -60,6 +61,7 @@ export function WorkbenchLink({ onDraft }: { onDraft: (prompt: string) => void }
           <button type="button" aria-label={'Add starter for ' + label}
             className="text-xs text-[#58e6a9] min-h-10 hover:underline"
             onClick={() => { dialog.current?.close(); onDraft(prompt); }}>+ Add starter</button>
+          {label === "Python runtime" && destinations[i] && <PythonLab key={session} />}
         </section>
       ))}
       <button type="button" className="rounded-xl border border-[#363e3b] px-3 py-2 text-sm hover:border-[#58e6a9]"

@@ -1,3 +1,4 @@
+import {verifyPythonLab} from './python-lab-browser.mjs';
 import {verifyWorkspace} from './workspace-browser.mjs';
 import {verifyReact} from './react-browser.mjs';
 // CI-only browser checks. No real provider credentials, no deployment, no external browsing.
@@ -55,6 +56,7 @@ try{
     await page.getByRole('dialog').getByText('No saved files yet.',{exact:false}).waitFor();
     await page.getByRole('button',{name:'Close saved files'}).click();
   });
+  await check('Python lab reviews inputs, plots CSV data and cancels isolated execution',()=>verifyPythonLab(page));
   await check('Tool starters preserve drafts and assistant-ui streams through ARH',async()=>{
     const chat=await ctx.newPage();
     try {

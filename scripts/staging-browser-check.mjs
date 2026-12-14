@@ -1,3 +1,4 @@
+import {verifyPythonLab} from './python-lab-browser.mjs';
 import {verifyWorkspace} from './workspace-browser.mjs';
 // Staging smoke test, no live provider credentials or external provider requests.
 import {verifyReact} from './react-browser.mjs';
@@ -118,6 +119,7 @@ try{
       }finally{await popup.close();}
     }
   });
+  await check('Python lab reviews inputs, plots CSV data and cancels isolated execution',()=>verifyPythonLab(p));
   await check('Deployed Python worker executes arithmetic and NumPy from exact parent',async()=>{
     assert.equal(new URL(p.url()).origin,app);
     const result=await p.evaluate(({python})=>new Promise(resolve=>{

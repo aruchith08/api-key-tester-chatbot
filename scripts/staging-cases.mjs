@@ -3,6 +3,7 @@
 export const requiredCases=Object.freeze([
   'ARH staging entry and no real API key',
   'ARH preview workbench links use exact isolated origins',
+  'Python lab reviews inputs, plots CSV data and cancels isolated execution',
   'Deployed Python worker executes arithmetic and NumPy from exact parent',
   'Web workbench is cross-origin isolated and gated',
   'Deployed agent selection, draft review, undo and native Git bundle',
