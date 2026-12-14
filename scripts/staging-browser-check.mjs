@@ -1,3 +1,4 @@
+import {verifyWorkspace} from './workspace-browser.mjs';
 // Staging smoke test, no live provider credentials or external provider requests.
 import {verifyReact} from './react-browser.mjs';
 import {checkCoverage} from './staging-cases.mjs';
@@ -224,6 +225,12 @@ try{
     await w.getByRole('button',{name:'Run project',exact:true}).click();
     await w.getByRole('alert').waitFor();
     assert.match(await w.getByRole('alert').innerText(),/disabled/i);
+  });
+  await check('Deployed agent selection, draft review, undo and native Git bundle',async()=>{
+    const workspace=await ctx.newPage();
+    workspace.setDefaultTimeout(30000);
+    try{await verifyWorkspace(workspace,web,app);}
+    finally{await workspace.close();}
   });
   await check('Deployed React reconciles TSX, clicks, live edits and locked Day.js',async()=>{
     const interactive=await ctx.newPage();

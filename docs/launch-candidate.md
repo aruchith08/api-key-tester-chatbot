@@ -9,6 +9,12 @@ The protected preview is the demo environment. Use an authorized browser profile
 3. Open Data workbench. Run SELECT 42 AS answer in DuckDB and PGlite. Preview the bundled GeoJSON and rotate the OBJ sample. OCR and PDF use local files.
 4. Return to Dual to demonstrate the controls. Do not submit live requests without credentials and a budget. Enter targets both. Hold left or right arrow with Enter to select a side.
 
+## Agent and Git check
+
+In Web workbench, open Git history and bundle. Enter a message and record the initial files. Open Review changes and export Git patch, select only the files needed for the task and export the reviewed JSON. Keep the task open in the workbench. In chat, open Tools and choose Import agent task. Check the file contents and use Add reviewed task to draft. Confirm the draft was preserved and nothing was sent. Use a synthetic proposal to verify an unselected edit is denied. Review a permitted change and confirm it. Record a second commit and export a bundle. Verify both revisions in a disposable Git repository as described in the workbench README. Undo the proposal and confirm that no code runs.
+
+Selected context is copied manually via a download and explicit file selection. Closing the Tools dialog clears the import preview. The credential filter can miss secrets. Always review project data before sharing. No GitHub account is connected in this workflow.
+
 ## Interactive React check
 
 Open Web workbench and choose Review and run React. Verify that Cancel leaves no preview. Review the sample and approve it. Click Count twice and check the state updates. Stop, then approve with live edits enabled. Change the title in the editor and check the new output. Stop and confirm the preview disappears. Verify that Offline packages adds and removes the exact Day.js lock. Imported project contents must never start a session.

@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 
-export async function verifyWorkspace(page,web){
+export async function verifyWorkspace(page,web,app){
   await page.goto(web);
   const button=name=>page.getByRole('button',{name,exact:true});
   const source=page.locator('#project-source');
@@ -27,6 +27,33 @@ export async function verifyWorkspace(page,web){
   const context=JSON.parse(await page.getByLabel('Selected context').textContent());
   assert.deepEqual(Object.keys(context.files),['App.jsx']);
   assert.ok(!JSON.stringify(context).includes('hidden fixture'));
+  const taskDownload=page.waitForEvent('download');
+  await button('Export selected context').click();
+  const taskFile=await taskDownload;
+  assert.equal(taskFile.suggestedFilename(),'agent-task.json');
+  const chunks=[];
+  for await(const chunk of await taskFile.createReadStream())chunks.push(chunk);
+  const buffer=Buffer.concat(chunks);
+  assert.deepEqual(JSON.parse(buffer.toString()),context);
+  const chat=await page.context().newPage();
+  try{
+    await chat.goto(app);
+    const draft=chat.getByRole('textbox',{name:'Chat message',exact:true});
+    await draft.fill('Review draft');
+    await chat.getByRole('button',{name:'Tools',exact:true}).click();
+    const upload=chat.getByLabel('Import agent task');
+    await upload.setInputFiles({name:'agent-task.json',mimeType:'application/json',buffer});
+    const preview=chat.getByLabel('Review task context');
+    await preview.waitFor();
+    assert.deepEqual(JSON.parse(await preview.textContent()),context);
+    assert.equal(await draft.inputValue(),'Review draft');
+    await chat.getByRole('button',{name:'Add reviewed task to draft'}).click();
+    assert.equal(await draft.inputValue(),'Review draft\n'+buffer.toString());
+    assert.equal(await chat.locator('[data-arh-message]').count(),0);
+    assert.equal(await chat.getByRole('button',{name:'Agent off',exact:true}).getAttribute('aria-pressed'),'false');
+    await chat.getByRole('button',{name:'Tools',exact:true}).click();
+    assert.equal(await preview.count(),0);
+  }finally{await chat.close();}
   const propose=async(path,after)=>{
     await page.getByLabel('Change proposal').fill(JSON.stringify({version:1,kind:'react',changes:[{path,before:files[path],after}]}));
     await button('Review proposal').click();

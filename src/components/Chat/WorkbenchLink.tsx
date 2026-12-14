@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { AgentTaskImport } from './AgentTaskImport';
+import { useRef, useState } from 'react';
 import { CodeXml, Database, FileCode2, PanelsTopLeft, X } from 'lucide-react';
 import { runtimeUrl } from '../../sandbox/runtimeProtocol';
 
@@ -21,6 +22,7 @@ const tools = [
 ];
 
 export function WorkbenchLink({ onDraft }: { onDraft: (prompt: string) => void }) {
+  const [session, reset] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const urls = tools.map(({ raw }) => {
     try { return runtimeUrl(raw, window.location.origin); } catch { return null; }
@@ -40,7 +42,7 @@ export function WorkbenchLink({ onDraft }: { onDraft: (prompt: string) => void }
       className="inline-flex items-center gap-1.5 min-h-11 px-2 text-xs text-[#58e6a9] hover:text-white">
       <CodeXml size={16} aria-hidden /> Tools
     </button>
-    <dialog ref={dialog} aria-labelledby="tools-heading"
+    <dialog ref={dialog} onClose={() => reset(n => n + 1)} aria-labelledby="tools-heading"
       className="m-auto w-[min(92vw,480px)] max-h-[85dvh] overflow-y-auto rounded-2xl bg-[#151918] border border-[#363e3b] text-left text-[#f2f4f1] p-5 backdrop:bg-black/70">
       <div className="flex items-center justify-between">
         <h2 id="tools-heading" className="font-semibold text-lg">Workspace tools</h2>
@@ -65,6 +67,7 @@ export function WorkbenchLink({ onDraft }: { onDraft: (prompt: string) => void }
           dialog.current?.close();
           onDraft('Draft a JSON change proposal for manual review in ARH Web workbench. Return only JSON with this shape: {"version":1,"kind":"react","changes":[{"path":"Example.jsx","before":null,"after":"file text"}]}. Use exact original text for before, null for a missing file, and null for after to delete. Ask for missing context. Do not include secrets or package manifests. Requested change: ');
         }}>Draft a React file change</button>
+      <AgentTaskImport key={session} onDraft={text=>{dialog.current?.close();onDraft(text);}} />
     </dialog>
   </>;
 }

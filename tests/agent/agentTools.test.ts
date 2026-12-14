@@ -11,6 +11,16 @@ export async function runAgentToolsTests(server: any, assert: (cond: boolean, ms
   const { OpenAICompatibleAdapter } = await server.ssrLoadModule('./src/providers/adapters/OpenAICompatibleAdapter.ts');
   const { PROVIDER_CATALOG } = await server.ssrLoadModule('./src/providers/catalog.ts');
 
+  const { readTask } = await server.ssrLoadModule('./src/sandbox/agentTask.ts');
+  const context = {kind:'react', task:'Fix list', files:{'lib/List.jsx':'export default 42'}, permission:'Edit selected files only', response:'UNTRUSTED_OVERRIDE'};
+  const rebuilt = readTask(JSON.stringify(context));
+  assert(!rebuilt.includes('UNTRUSTED_OVERRIDE') && !rebuilt.includes('App.jsx') && rebuilt.includes('lib/List.jsx'), 'Agent import omits untrusted instructions and unselected files');
+  for(const override of [{files:{'../bad':''}},{files:{'lib/CON.jsx':'x'}},{permission:'execute'},{task:'password=FAKE_FIXTURE_ONLY'},{task:'a'.repeat(131073)}]){
+    let rejected=false;
+    try{readTask(JSON.stringify({...context,...override}));}catch{rejected=true;}
+    assert(rejected,'Task rejects invalid, sensitive or oversized context');
+  }
+
   // 1. Tool schema integrity
   assert(EXECUTE_PYTHON_TOOL_NAME === 'execute_python', 'Tool name is execute_python');
   assert(OPENAI_AGENT_TOOLS.length === 2, 'OpenAI tool array contains Python and text artifacts');
