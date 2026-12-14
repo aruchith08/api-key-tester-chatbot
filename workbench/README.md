@@ -35,3 +35,23 @@ Choose **Review and run React** for interactive JSX or TSX. The lightweight sing
 - Offline packages lets you enable or remove Day.js 1.11.23. The project stores this exact version in arh.dependencies.json. The approved package is bundled at build time. Unrecognized versions or additional package names block execution. Nothing runs when importing a project.
 - By default a change ends the session. The approval dialog can authorize subsequent direct file edits until Stop. Edits restart the worker and reset component state. Imports, terminal mutations, proposal application, dependency changes and tab changes stop the session.
 - Limits include 256 KiB of serialized modules, a 32 MiB guest heap, a 512 KiB guest stack, 500 output nodes, depth 24 and 64 KiB of output. A one-second guest render deadline and a separate worker watchdog bound each action. The worker closes after five idle minutes. Compiler and WebAssembly overhead are outside the guest heap limit.
+
+## Local Git history and agent tasks
+
+Use **Search project** to open a matching filename or select a line. Searches are literal, case insensitive and limited to 50 results. To prepare an agent task, choose 1–12 files, describe the task and explicitly allow new files if needed. Inspect the selected JSON before exporting. The 128 KiB limit covers the complete request. The credential scan is heuristic. Remove secrets yourself and share only what you intend. The workbench does not send project data to providers.
+
+Paste the returned proposal while the task is active. Only selected files can be modified or deleted. Scoped proposals cannot modify package manifests or the dependency lock. Creation requires the separate checkbox. Preparing a proposal does not execute it. Review before and after text, then confirm the entire change. One-step undo is available while the resulting workspace remains unchanged. Cancel to discard a task. Manual proposal review outside a task is project-wide.
+
+**Git history and bundle** records up to eight in-memory snapshots totaling 4 MiB. Choose a branch suffix and record all files with a message. Restore requires confirmation and stops execution. The bundle contains a linear history of regular, non-executable text files under refs/heads/arh/ followed by the chosen suffix. This includes committed files later deleted. Empty directories and original permissions are omitted. The synthetic author is ARH Workspace. No remote or credentials are configured. Export before changing projects, switching runtimes or reloading.
+
+Verify the download in a fresh SHA-1 Git repository. For the default branch suffix, run these commands in a new empty directory containing the bundle.
+
+```sh
+git init --object-format=sha1
+git bundle verify arh-workspace.bundle
+git fetch ./arh-workspace.bundle refs/heads/arh/workspace:refs/heads/review
+git fsck --strict
+git log --stat review
+```
+
+This creates an independent history. For edits against an existing repository use the checkpoint patch instead. No GitHub push, merge or remote synchronization is performed.

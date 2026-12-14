@@ -1,3 +1,4 @@
+import {findFiles} from './workspace-review.js';
 import {lockPath,dayVersion,useDayJS} from './react-contract.js';
 import InteractivePreview from './InteractivePreview.jsx';
 import ScriptReview from './ScriptReview.jsx';
@@ -11,6 +12,23 @@ import {editProject,parseProject,sampleReact,sampleNode,downloadText} from './pr
 import {validateBundlerURL,bootExclusive} from './web-runtime.js';
 
 export default function WebTools({kind}) {
+  const [workspace,newWorkspace]=useState(0),[query,search]=useState('');
+  const editorRef=useRef(null),hasCommits=useRef(false);
+  function replaceWorkspace(raw){
+    if(hasCommits.current&&!window.confirm('Replacing this workspace clears local commits. Cancel to export a Git bundle first. Continue?'))return;
+    hasCommits.current=false;
+    newWorkspace(n=>n+1);search('');setLive(false);stop();replaceSource(raw);select('');setError('');
+  }
+  function jump(path,line){
+    select(path);
+    requestAnimationFrame(()=>{
+      const field=editorRef.current;
+      if(!field)return;
+      const lines=field.value.split('\n');
+      const start=line>1?lines.slice(0,line-1).join('\n').length+1:0;
+      field.focus();field.setSelectionRange(start,start+(lines[line-1]?.length||0));
+    });
+  }
   const [interactive,setInteractive]=useState(null);
   const [review,setReview]=useState(null);
   const [live,setLive]=useState(false);
@@ -137,9 +155,9 @@ export default function WebTools({kind}) {
   if(project?.kind==='react'&&!Object.hasOwn(previewFiles,'/App.js'))previewFiles['/App.js']="export {default} from './App.jsx';";
   return <section><h2>{kind==='react'?'React preview':'Node.js execution'}</h2>
     <p>Import an ARH project from chat, review its files, then explicitly run it. The terminal edits local files. External React and Node engines require separate configuration.</p>
-    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}setLive(false);stop();const token=generation.current;try{const raw=await f.text();if(token!==generation.current)return;const imported=parseProject(raw);if(imported.kind!==kind)throw Error('Select the matching runtime.');replaceSource(JSON.stringify(imported));select('');setError('');}catch(err){if(token===generation.current)setError(err.message);}}}/></label>
-    <Changes source={source} apply={raw=>{setLive(false);stop();replaceSource(raw);select('');setError('');}}/>
-    <Drafts kind={kind} source={source} restore={raw=>{setLive(false);stop();replaceSource(raw);select('');setError('');}}/>
+    <label>Import project <input type="file" accept=".arhapp,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>1048576){setError('File exceeds 1 MB.');return;}setLive(false);stop();const token=generation.current;try{const raw=await f.text();if(token!==generation.current)return;const imported=parseProject(raw);if(imported.kind!==kind)throw Error('Select the matching runtime.');replaceWorkspace(JSON.stringify(imported));}catch(err){if(token===generation.current)setError(err.message);}}}/></label>
+    <Changes hasCommits={hasCommits} key={"workspace-"+workspace} source={source} files={files} apply={raw=>{setLive(false);stop();replaceSource(raw);select('');setError('');}}/>
+    <Drafts kind={kind} source={source} restore={replaceWorkspace}/>
     {kind==='react'&&<>
       <h3>Interactive React</h3>
       <p>React 19 in QuickJS. Use App.jsx, App.tsx or App.js with local components, hooks and click handlers. No network, DOM APIs, package installs or raw HTML. Only supported text and layout elements appear.</p>
@@ -161,7 +179,7 @@ export default function WebTools({kind}) {
       }}/>}
       {interactive&&files&&<>
         <button onClick={stop}>Stop interactive preview</button>
-        <InteractivePreview key={session} source={source}/>
+        <InteractivePreview key={"preview-"+session} source={source}/>
       </>}
       <h3>Lightweight preview</h3>
       <p>Local React supports a single App component, numeric React.useState, increment/decrement buttons, simple tags and local CSS. No arbitrary scripts, external packages or remote requests.</p>
@@ -172,10 +190,13 @@ export default function WebTools({kind}) {
       {live&&files&&<LocalPreview files={files}/>}
     </>}
     {files&&<fieldset><legend>Project files</legend>
+      <label>Search project <input type="search" value={query} maxLength={128} onChange={e=>search(e.target.value)}/></label>
+      {query.trim()&&<div className="actions">{findFiles(files,query).map(({path,line})=>
+        <button key={path+':'+line} onClick={()=>jump(path,line)}>{path}{line?':'+line:''}</button>)}</div>}
       <label>Active file <select value={active} onChange={e=>select(e.target.value)}>
         {Object.keys(files).map(path=><option key={path}>{path}</option>)}
       </select></label>
-      <textarea aria-label="File contents" rows={10} spellCheck={false} value={files[active]} onChange={e=>edit(active,e.target.value)}/>
+      <textarea ref={editorRef} aria-label="File contents" rows={10} spellCheck={false} value={files[active]} onChange={e=>edit(active,e.target.value)}/>
       <label>New file path <input value={filename} maxLength={160} onChange={e=>nameFile(e.target.value)}/></label>
       <button disabled={!filename} onClick={()=>edit(filename,'','add')}>Add file</button>
       <button onClick={()=>{if(window.confirm('Remove '+active+'?'))edit(active,'','remove');}}>Remove file</button>
@@ -186,9 +207,9 @@ export default function WebTools({kind}) {
       <button disabled={!files||busy} onClick={requestScript}>Review and run JavaScript</button>
       {review&&files&&<ScriptReview files={files} approve={executeScript} cancel={()=>setReview(null)}/>}
     </>}
-    {files&&<Terminal key={session} source={source} apply={applyCommand}
+    {files&&<Terminal key={"terminal-"+session} source={source} apply={applyCommand}
       runScript={kind==='node'?requestScript:null} cancelScript={busy?stop:null}/>}
-    <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();replaceSource(e.target.value);}} spellCheck={false}/>
+    <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>replaceWorkspace(e.target.value)} spellCheck={false}/>
     <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={()=>{stop();setLive(false);}} disabled={!busy&&!project&&!live&&!interactive}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
     {error&&<p role="alert">{error}</p>}
     {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={previewFiles} options={{readOnly:true,bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
