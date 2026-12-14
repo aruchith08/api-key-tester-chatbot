@@ -1,4 +1,5 @@
 // Staging smoke test, no live provider credentials or external provider requests.
+import {verifyReact} from './react-browser.mjs';
 import {checkCoverage} from './staging-cases.mjs';
 import {stagingAccess} from './staging-auth.mjs';
 import assert from 'node:assert/strict';
@@ -223,6 +224,12 @@ try{
     await w.getByRole('button',{name:'Run project',exact:true}).click();
     await w.getByRole('alert').waitFor();
     assert.match(await w.getByRole('alert').innerText(),/disabled/i);
+  });
+  await check('Deployed React reconciles TSX, clicks, live edits and locked Day.js',async()=>{
+    const interactive=await ctx.newPage();
+    interactive.setDefaultTimeout(30000);
+    try{await verifyReact(interactive,web);}
+    finally{await interactive.close();}
   });
   await check('Deployed QuickJS runs reviewed CommonJS modules in a fresh worker',async()=>{
     await w.goto(web);

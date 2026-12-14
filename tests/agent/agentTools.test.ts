@@ -82,6 +82,17 @@ export async function runAgentToolsTests(server: any, assert: (cond: boolean, ms
   }
   const project = validateTextArtifact({name:'demo.arhapp',content:JSON.stringify({version:1,kind:'react',files:{'App.jsx':'export default function App(){return null;}'}})});
   assert(project.mimeType==='text/plain','ARH project is inert and downloadable');
+  const reactProject = (files: Record<string,string>, directories: string[] = []) => ({
+    name:'interactive.arhapp',content:JSON.stringify({version:1,kind:'react',files:{'App.tsx':'export default function App(){return <p>42</p>}',...files},directories})
+  });
+  const locked = reactProject({'arh.dependencies.json':'{"dayjs":"1.11.23"}'});
+  assert(validateTextArtifact(locked).content===locked.content,'Agent TSX project preserves the reviewed dependency lock');
+  for(const name of ['App.tsx','App.jsx']){
+    assert(validateTextArtifact({name,content:'<button>42</button>'}).mimeType==='text/plain','React source remains inert in chat');
+  }
+  for(const invalid of [reactProject({'arh.dependencies.json':'{"dayjs":"latest"}'}),reactProject({'lib/CON.txt':''}),reactProject({},['../bad']),reactProject({'Foo/a.jsx':'','foo/b.jsx':''})]){
+    assert(!(await executeAgentTool('create_text_artifact',JSON.stringify(invalid))).success,'Agent rejects unsupported dependency or unsafe project path');
+  }
   let invalidProject=false;
   try { validateTextArtifact({name:'bad.arhapp',content:JSON.stringify({version:1,kind:'node',files:{'../index.js':'x'}})}); } catch { invalidProject=true; }
   assert(invalidProject,'Project traversal rejected');

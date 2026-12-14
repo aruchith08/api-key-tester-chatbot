@@ -5,6 +5,7 @@ export const requiredCases=Object.freeze([
   'ARH preview workbench links use exact isolated origins',
   'Deployed Python worker executes arithmetic and NumPy from exact parent',
   'Web workbench is cross-origin isolated and gated',
+  'Deployed React reconciles TSX, clicks, live edits and locked Day.js',
   'Deployed QuickJS runs reviewed CommonJS modules in a fresh worker',
   'Deployed DuckDB executes query',
   'Deployed PGlite executes query',
