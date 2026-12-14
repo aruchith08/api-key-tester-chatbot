@@ -18,7 +18,7 @@ export function parseProject(text) {
     for (let i=1;i<segments.length;i++) if (names.has(segments.slice(0,i).join('/'))) throw Error('Conflicting file and directory paths.');
   }
   if (raw.kind === 'react' && [...names].some(name=>name === 'package.json' || name.endsWith('/package.json'))) throw Error('Custom React package manifests are disabled.');
-  if (raw.kind === 'react' && !Object.hasOwn(files,'App.jsx') && !Object.hasOwn(files,'App.js')) throw Error('React projects require App.jsx or App.js.');
+  if (raw.kind === 'react' && !Object.hasOwn(files,'App.jsx') && !Object.hasOwn(files,'App.js') && !Object.hasOwn(files,'App.tsx')) throw Error('React projects require App.jsx, App.tsx or App.js.');
   if (raw.kind === 'node' && !Object.hasOwn(files,'index.js')) throw Error('Node projects require index.js.');
   const directories=raw.directories===undefined?[]:raw.directories;
   if(!Array.isArray(directories)||directories.length>40||new Set(directories).size!==directories.length)throw Error('Use up to 40 unique directories.');

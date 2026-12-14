@@ -9,6 +9,10 @@ The protected preview is the demo environment. Use an authorized browser profile
 3. Open Data workbench. Run SELECT 42 AS answer in DuckDB and PGlite. Preview the bundled GeoJSON and rotate the OBJ sample. OCR and PDF use local files.
 4. Return to Dual to demonstrate the controls. Do not submit live requests without credentials and a budget. Enter targets both. Hold left or right arrow with Enter to select a side.
 
+## Interactive React check
+
+Open Web workbench and choose Review and run React. Verify that Cancel leaves no preview. Review the sample and approve it. Click Count twice and check the state updates. Stop, then approve with live edits enabled. Change the title in the editor and check the new output. Stop and confirm the preview disappears. Verify that Offline packages adds and removes the exact Day.js lock. Imported project contents must never start a session.
+
 ## JavaScript process check
 
 In Web workbench select Node.js, open Project terminal and type `run js`. Review index.js, cancel once, then repeat and approve. The sample should print 6 after its greeting. Use Stop or Ctrl+C in the terminal to cancel. The external Run project control must still reject an unconfigured Node environment.
@@ -17,7 +21,7 @@ The QuickJS engine supports synchronous CommonJS and local JSON dependencies. Ch
 
 ## Release boundaries
 
-The React interpreter supports a restricted component grammar. Local JavaScript runs in a disposable QuickJS worker. External Sandpack, Node execution, npm installs, Git push and autonomous file edits remain unavailable. Review changes manually. Drafts are plain local storage. Python needs explicit approval and its host only permits the configured parent.
+The lightweight React interpreter supports a restricted component grammar. Interactive React separately supports real components and state in a custom renderer with a limited set of output elements. Local JavaScript runs in a disposable QuickJS worker. External Sandpack, Node execution, npm installs, Git push and autonomous file edits remain unavailable. Review changes manually. Drafts are plain local storage. Python needs explicit approval and its host only permits the configured parent.
 
 Before public runtime release provision approved production origins with matching parent CSP, verify scoped environment settings and protection, rebuild and validate the exact deployment. Never point production at protected staging. Require user approval before merging or promoting. Roll back to the recorded prior production deployment if regression occurs. Keep previous runtime assets compatible until verification completes.
 

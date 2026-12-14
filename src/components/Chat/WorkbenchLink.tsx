@@ -5,8 +5,8 @@ import { runtimeUrl } from '../../sandbox/runtimeProtocol';
 const tools = [
   {
     label: 'Web workbench', raw: import.meta.env.VITE_ARH_WEB_WORKBENCH_URL, icon: PanelsTopLeft,
-    description: 'Edit files, save drafts and export Git patches. Preview restricted JSX. The project terminal only manages workspace files.',
-    prompt: 'Draft a simple counter in App.jsx for the ARH restricted JSX preview. Use one numeric useState counter and no external packages.',
+    description: 'Edit files, save drafts and export Git patches. Review and run React or JavaScript in isolation. Use run js in the Node.js tab for local CommonJS files.',
+    prompt: 'Draft an App.jsx and a local Counter.tsx for the ARH interactive React preview. Use React hooks, simple text and buttons with onClick. Avoid network, DOM APIs and third-party packages.',
   },
   {
     label: 'Data workbench', raw: import.meta.env.VITE_ARH_DATA_WORKBENCH_URL, icon: Database,

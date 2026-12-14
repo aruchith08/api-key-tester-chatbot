@@ -1,3 +1,4 @@
+import {verifyReact} from './react-browser.mjs';
 // CI-only browser checks. No real provider credentials, no deployment, no external browsing.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -624,6 +625,7 @@ try{
     await d.getByRole('alert').getByText('Configure a reviewed separate HTTPS Sandpack bundler.',{exact:true}).waitFor();
     assert.equal(await d.locator('iframe').count(),0);
   });
+  await check('Interactive React, local TSX, approval and edit lifecycle',()=>verifyReact(d,web));
   await check('QuickJS review, local dependencies, cancellation, isolation and recovery',async()=>{
     await d.goto(web);
     await d.getByRole('button',{name:'Node.js',exact:true}).click();

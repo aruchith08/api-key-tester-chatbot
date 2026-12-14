@@ -43,7 +43,7 @@ if(!args.has('--quick')){
     step('Main app regression suite (live keys removed)',npm,['test']);
   }else skip('Main app checks','Dependencies unavailable or installation failed.');
   if(wbReady){
-    step('QuickJS isolation and module tests',process.execPath,['--test','tests/javascript.test.mjs'],workbench);
+    step('QuickJS isolation and module tests',process.execPath,['--test','tests/javascript.test.mjs','tests/react-runtime.test.mjs'],workbench);
     step('Web workbench production build',npm,['run','build','--','--outDir','dist-web'],workbench,{VITE_ARH_WORKBENCH_MODE:'web'});
     step('Data workbench production build',npm,['run','build','--','--outDir','dist-data'],workbench,{VITE_ARH_WORKBENCH_MODE:'data'});
   }else skip('Workbench builds','Dependencies unavailable or installation failed.');

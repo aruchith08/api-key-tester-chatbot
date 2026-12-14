@@ -1,3 +1,5 @@
+import {lockPath,dayVersion,useDayJS} from './react-contract.js';
+import InteractivePreview from './InteractivePreview.jsx';
 import ScriptReview from './ScriptReview.jsx';
 import {scriptFiles} from './script-files.js';
 import Changes from './Changes.jsx';
@@ -9,6 +11,7 @@ import {editProject,parseProject,sampleReact,sampleNode,downloadText} from './pr
 import {validateBundlerURL,bootExclusive} from './web-runtime.js';
 
 export default function WebTools({kind}) {
+  const [interactive,setInteractive]=useState(null);
   const [review,setReview]=useState(null);
   const [live,setLive]=useState(false);
   const [source,setSource]=useState(kind==='node'?sampleNode:sampleReact);
@@ -21,15 +24,20 @@ export default function WebTools({kind}) {
     try{const p=parseProject(source);return p.kind===kind?p.files:null;}catch{return null;}
   },[source,kind]);
   const active=files && Object.hasOwn(files,selected)?selected:Object.keys(files||{})[0];
+  let dayEnabled=false,lockError='';
+  if(kind==='react'&&files){
+    try{dayEnabled=useDayJS(files);}catch(err){lockError=err.message;}
+  }
   function replaceSource(value){restart(n=>n+1);setSource(value);}
   function applyCommand({next,active}){
     if(next){stop();setSource(next);setError('');}
     if(active)select(active);
   }
-  function edit(path,value,operation){
+  function edit(path,value,operation='write'){
     try{
       const updated=editProject(source,kind,path,value,operation);
-      stop();replaceSource(updated);setError('');select(path);
+      if(!interactive?.live||operation!=='write'||path===lockPath)stop();
+      replaceSource(updated);setError('');select(path);
       if(operation==='add')nameFile('');
     }catch(err){setError(err.message);}
   }
@@ -67,7 +75,7 @@ export default function WebTools({kind}) {
     }catch{finish('JavaScript requires an isolated page with workers and WebAssembly.');}
   }
   function stop(){
-    setReview(null);
+    setReview(null);setInteractive(null);
     generation.current++;
     clearTimeout(timer.current);
     const previous=runtime.current;runtime.current=null;
@@ -133,6 +141,29 @@ export default function WebTools({kind}) {
     <Changes source={source} apply={raw=>{setLive(false);stop();replaceSource(raw);select('');setError('');}}/>
     <Drafts kind={kind} source={source} restore={raw=>{setLive(false);stop();replaceSource(raw);select('');setError('');}}/>
     {kind==='react'&&<>
+      <h3>Interactive React</h3>
+      <p>React 19 in QuickJS. Use App.jsx, App.tsx or App.js with local components, hooks and click handlers. No network, DOM APIs, package installs or raw HTML. Only supported text and layout elements appear.</p>
+      <details><summary>Offline packages</summary>
+        <p>React 19.3.1 is built in. Day.js {dayVersion} is bundled locally. Enabling it adds arh.dependencies.json to this project. No installation scripts run.</p>
+        {lockError?<p role="alert">{lockError}</p>:<button disabled={!files} onClick={()=>{
+          if(dayEnabled&&!window.confirm('Remove arh.dependencies.json and stop the preview?'))return;
+          setLive(false);
+          edit(lockPath,JSON.stringify({dayjs:dayVersion},null,2),dayEnabled?'remove':'add');
+        }}>{dayEnabled?'Remove Day.js':'Enable Day.js'}</button>}
+      </details>
+      <button disabled={!files||!!lockError} onClick={()=>{
+        stop();setLive(false);setError('');setReview(source);
+      }}>Review and run React</button>
+      {review&&files&&<ScriptReview react files={files} cancel={()=>setReview(null)} approve={updates=>{
+        setReview(null);
+        if(review!==source){setError('Project changed. Review again.');return;}
+        setInteractive({live:updates});
+      }}/>}
+      {interactive&&files&&<>
+        <button onClick={stop}>Stop interactive preview</button>
+        <InteractivePreview key={session} source={source}/>
+      </>}
+      <h3>Lightweight preview</h3>
       <p>Local React supports a single App component, numeric React.useState, increment/decrement buttons, simple tags and local CSS. No arbitrary scripts, external packages or remote requests.</p>
       <button disabled={!files&&!live} onClick={()=>{
         if(!live&&!window.confirm('Render the restricted React subset and update on edits until stopped?'))return;
@@ -158,7 +189,7 @@ export default function WebTools({kind}) {
     {files&&<Terminal key={session} source={source} apply={applyCommand}
       runScript={kind==='node'?requestScript:null} cancelScript={busy?stop:null}/>}
     <label htmlFor="project-source">Project source</label><textarea id="project-source" rows={11} value={source} onChange={e=>{stop();replaceSource(e.target.value);}} spellCheck={false}/>
-    <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={()=>{stop();setLive(false);}} disabled={!busy&&!project&&!live}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
+    <div className="actions"><button disabled={busy} onClick={run}>{busy?'Starting…':'Run project'}</button><button onClick={()=>{stop();setLive(false);}} disabled={!busy&&!project&&!live&&!interactive}>Stop</button><button onClick={()=>{try{downloadText('project.arhapp',JSON.stringify(parseProject(source)));}catch(e){setError(e.message);}}}>Export project</button></div>
     {error&&<p role="alert">{error}</p>}
     {kind==='react'&&project&&Editor&&<Editor template="react" theme="dark" files={previewFiles} options={{readOnly:true,bundlerURL:import.meta.env.VITE_ARH_SANDPACK_BUNDLER_URL,showConsole:true,showConsoleButton:true,showNavigator:true,showTabs:true,showRefreshButton:true}}/>}
     {kind==='node'&&<pre aria-label="Execution output" aria-live="polite">{logs||'No execution output yet.'}</pre>}
