@@ -14,7 +14,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "pdfjs-dist": "6.5.438",
-    "mermaid": "12.4.1",
+    "mermaid": "13.0.0",
     "@duckdb/duckdb-wasm": "1.32.0",
     "@electric-sql/pglite": "0.6.3",
     "tesseract.js": "7.0.0",
