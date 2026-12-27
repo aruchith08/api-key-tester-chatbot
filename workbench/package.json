@@ -16,11 +16,11 @@
     "pdfjs-dist": "6.5.438",
     "mermaid": "12.4.1",
     "@duckdb/duckdb-wasm": "1.32.0",
-    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite": "0.6.4",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0"
   },
   "devDependencies": {
-    "vite": "8.4.2"
+    "vite": "8.4.6"
   }
 }
